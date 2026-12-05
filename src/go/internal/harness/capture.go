@@ -93,9 +93,11 @@ func ResolveCcusage(root, explicit string) (string, error) {
 }
 
 // CcusageVersion runs `<path> --version` and extracts the bare version from
-// the `ccusage 20.0.19` output line.
+// its output line.
 func CcusageVersion(path string) (string, error) {
-	out, err := exec.Command(path, "--version").Output()
+	cmd := exec.Command(path, "--version")
+	cmd.Env = append(cmd.Environ(), "CCUSAGE_TELEMETRY_DISABLED=1")
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("tudiff: %s --version failed: %w", path, err)
 	}
@@ -226,6 +228,7 @@ func captureCell(opts CaptureOptions, source, period, aliasDir string) (Fixture,
 	defer cancel()
 	cmd := exec.CommandContext(ctx, opts.CcusagePath, source, period, "--json")
 	cmd.Dir = opts.RepoRoot
+	cmd.Env = append(cmd.Environ(), "CCUSAGE_TELEMETRY_DISABLED=1")
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf

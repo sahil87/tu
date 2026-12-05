@@ -1,0 +1,19 @@
+{"action":"enter","driver":"fab-new","event":"stage-transition","stage":"intake","ts":"2026-12-05T03:05:59Z"}
+{"args":"Bump vendored ccusage 20.0.19 -\u003e 20.1.2, pass a per-tool --since cutoff derived from this machine's stored day-files (multi mode), and disable ccusage telemetry on every exec","cmd":"fab-new","event":"command","ts":"2026-12-05T03:05:59Z"}
+{"delta":"+0.0","event":"confidence","score":3.7,"trigger":"calc-score","ts":"2026-12-05T03:07:48Z"}
+{"delta":"+0.0","event":"confidence","score":3.7,"trigger":"calc-score","ts":"2026-12-05T03:08:00Z"}
+{"cmd":"fab-continue","event":"command","ts":"2026-12-05T03:08:30Z"}
+{"action":"enter","driver":"fab-continue","event":"stage-transition","stage":"apply","ts":"2026-12-05T03:08:30Z"}
+{"action":"enter","driver":"fab-continue","event":"stage-transition","stage":"review","ts":"2026-12-05T03:22:57Z"}
+{"event":"review","result":"failed","ts":"2026-12-05T03:28:39Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"apply","ts":"2026-12-05T03:28:39Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"review","ts":"2026-12-05T03:36:41Z"}
+{"event":"review","result":"failed","ts":"2026-12-05T03:41:07Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"apply","ts":"2026-12-05T03:41:07Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"review","ts":"2026-12-05T03:43:56Z"}
+{"event":"review","result":"failed","ts":"2026-12-05T03:49:34Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"apply","ts":"2026-12-05T03:49:34Z"}
+{"action":"re-entry","driver":"fab-continue","event":"stage-transition","stage":"review","ts":"2026-12-05T03:51:17Z"}
+{"action":"enter","driver":"fab-continue","event":"stage-transition","stage":"hydrate","ts":"2026-12-05T03:55:33Z"}
+{"event":"review","result":"passed","ts":"2026-12-05T03:55:33Z"}
+{"action":"enter","driver":"fab-continue","event":"stage-transition","stage":"ship","ts":"2026-12-05T04:05:49Z"}

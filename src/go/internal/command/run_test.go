@@ -21,20 +21,28 @@ type fakeFetcher struct {
 	byTool    map[string][]fact.Record
 	fetchErrs map[string]*source.Error
 	calls     []fetchCall
+	log       *[]string
 }
 
 type fetchCall struct {
 	tool  string // "" for FetchAll
 	fresh bool
+	args  map[string][]string
 }
 
-func (f *fakeFetcher) Fetch(_ context.Context, tool fact.Tool, _ string, _ []string, fresh bool) ([]fact.Record, *source.Error) {
-	f.calls = append(f.calls, fetchCall{tool: tool.Key, fresh: fresh})
+func (f *fakeFetcher) Fetch(_ context.Context, tool fact.Tool, _ string, args []string, fresh bool) ([]fact.Record, *source.Error) {
+	f.calls = append(f.calls, fetchCall{tool: tool.Key, fresh: fresh, args: map[string][]string{tool.Key: args}})
+	if f.log != nil {
+		*f.log = append(*f.log, "fetch:"+tool.Key)
+	}
 	return f.byTool[tool.Key], f.fetchErrs[tool.Key]
 }
 
-func (f *fakeFetcher) FetchAll(_ context.Context, _ string, _ []string, fresh bool) ([]fact.Record, []*source.Error) {
-	f.calls = append(f.calls, fetchCall{fresh: fresh})
+func (f *fakeFetcher) FetchAll(_ context.Context, _ string, argsByTool map[string][]string, fresh bool) ([]fact.Record, []*source.Error) {
+	f.calls = append(f.calls, fetchCall{fresh: fresh, args: argsByTool})
+	if f.log != nil {
+		*f.log = append(*f.log, "fetch:all")
+	}
 	var recs []fact.Record
 	var errs []*source.Error
 	for _, tool := range fact.Tools {
@@ -707,10 +715,68 @@ func TestRunMultiOwnUserMerge(t *testing.T) {
 		}
 	}
 	if len(f.calls) != 1 || f.calls[0].tool != "cc" {
-		t.Errorf("fetch calls = %+v, want exactly one Fetch for cc", f.calls)
+		t.Fatalf("fetch calls = %+v, want exactly one Fetch for cc", f.calls)
 	}
-	if !reflect.DeepEqual(repo.calls, []string{"harness-user/cc"}) {
-		t.Errorf("repo calls = %v, want [harness-user/cc]", repo.calls)
+	if !reflect.DeepEqual(f.calls[0].args["cc"], []string{"--since", "20260105"}) {
+		t.Errorf("Fetch args = %v, want Claude Code cutoff", f.calls[0].args)
+	}
+	if !reflect.DeepEqual(repo.calls, []string{"harness-user/cc", "harness-user/cc"}) {
+		t.Errorf("repo calls = %v, want a read for cutoff and merge", repo.calls)
+	}
+}
+
+func TestRunMultiIncrementalPreservesBreakdownBytes(t *testing.T) {
+	own := []fact.Record{
+		storedRec(multiCfg.User, multiCfg.Machine, "2026-01-05", "cc", 0.1),
+		storedRec(multiCfg.User, multiCfg.Machine, "2026-01-06", "cc", 0.2),
+		storedRec(multiCfg.User, multiCfg.Machine, "2026-01-07", "cc", 0.3),
+	}
+	repo := seedRepo()
+	repo.recs[multiCfg.User]["cc"] = append(append([]fact.Record{}, own...),
+		storedRec(multiCfg.User, "other-box", "2026-01-05", "cc", 4))
+	req := Request{Source: "cc", Display: History, Period: query.Monthly, Format: JSON,
+		Flags: Flags{ByMachine: true, Since: "2026-01-01", Until: "2026-01-31"}}
+
+	// January 5's transcript has been purged, so even the full scan returns
+	// only January 6–7. January 5 is supplied by the repo in both runs.
+	f := &fakeFetcher{byTool: map[string][]fact.Record{"cc": own[1:]}}
+	deps := multiDeps(f, repo)
+	deps.Now = func() time.Time { return time.Date(2026, 1, 8, 12, 0, 0, 0, time.UTC) }
+	got, err := Run(context.Background(), req, multiCfg, deps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Flags.Fresh = true
+	want, err := Run(context.Background(), req, multiCfg, deps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Lines, want.Lines) {
+		t.Errorf("incremental JSON = %v, full scan = %v", got.Lines, want.Lines)
+	}
+	if !strings.Contains(strings.Join(want.Lines, "\n"), `"harness-machine": 0.6000000000000001`) {
+		t.Errorf("machine cost was not summed in date order: %v", want.Lines)
+	}
+	if len(f.calls) != 2 || !reflect.DeepEqual(f.calls[0].args["cc"], []string{"--since", "20260106"}) ||
+		len(f.calls[1].args["cc"]) != 0 || !f.calls[1].fresh {
+		t.Errorf("incremental and fresh fetches = %+v", f.calls)
+	}
+}
+
+func TestMergeOwnStablySortsISODaysBeforeOtherLabels(t *testing.T) {
+	live := []fact.Record{
+		{Date: "bad label"},
+		{Date: "2026-01-07"},
+		{Date: "2026-01-06", User: "first"},
+	}
+	own := []fact.Record{
+		{Date: "2026-01-06", User: "second"},
+		{Date: "2026-01-01"},
+		{Date: "2026-01-00"},
+	}
+	want := []fact.Record{own[1], live[2], own[0], live[1], live[0], own[2]}
+	if got := mergeOwn(live, own); !reflect.DeepEqual(got, want) {
+		t.Errorf("merged order = %v, want %v", got, want)
 	}
 }
 
@@ -1014,16 +1080,11 @@ func (f *fakeWriter) Write(user, machine string, tool fact.Tool, recs []fact.Rec
 	return f.err
 }
 
-// R8: the own-user path writes before it reads — multi-mode `cc h` records
-// one Write (user, machine, tool cc, the live records) ordered before that
-// tool's Read; an all-tools run writes per tool in registry order, each write
-// immediately before that tool's read. (The nil-Writer no-op is every B3
-// multi test above — none wires a Writer and their bytes pin the rendered
-// output.)
-func TestRunMultiOwnUserWritesBeforeReads(t *testing.T) {
+// Read cutoffs before fetching, then write and read back each tool in registry order.
+func TestRunMultiOwnUserReadFetchWriteReadOrder(t *testing.T) {
 	t.Run("cc h", func(t *testing.T) {
 		var log []string
-		f := &fakeFetcher{byTool: liveCorpus()}
+		f := &fakeFetcher{byTool: liveCorpus(), log: &log}
 		repo := seedRepo()
 		repo.log = &log
 		w := &fakeWriter{log: &log}
@@ -1047,14 +1108,14 @@ func TestRunMultiOwnUserWritesBeforeReads(t *testing.T) {
 		if !reflect.DeepEqual(got.recs, liveCorpus()["cc"]) {
 			t.Errorf("write recs = %+v, want the live cc records", got.recs)
 		}
-		if !reflect.DeepEqual(log, []string{"write:cc", "read:harness-user/cc"}) {
-			t.Errorf("call order = %v, want the write before the read", log)
+		if want := []string{"read:harness-user/cc", "fetch:cc", "write:cc", "read:harness-user/cc"}; !reflect.DeepEqual(log, want) {
+			t.Errorf("call order = %v, want %v", log, want)
 		}
 	})
 
 	t.Run("all tools in registry order", func(t *testing.T) {
 		var log []string
-		f := &fakeFetcher{byTool: liveCorpus()}
+		f := &fakeFetcher{byTool: liveCorpus(), log: &log}
 		repo := seedRepo()
 		repo.log = &log
 		w := &fakeWriter{log: &log}
@@ -1068,10 +1129,18 @@ func TestRunMultiOwnUserWritesBeforeReads(t *testing.T) {
 		}
 		var want []string
 		for _, tool := range fact.Tools {
+			want = append(want, "read:harness-user/"+tool.Key)
+		}
+		want = append(want, "fetch:all")
+		for _, tool := range fact.Tools {
 			want = append(want, "write:"+tool.Key, "read:harness-user/"+tool.Key)
 		}
 		if !reflect.DeepEqual(log, want) {
-			t.Errorf("call order = %v, want write-then-read per tool in registry order %v", log, want)
+			t.Errorf("call order = %v, want %v", log, want)
+		}
+		if len(f.calls) != 1 || !reflect.DeepEqual(f.calls[0].args["cc"], []string{"--since", "20260105"}) ||
+			len(f.calls[0].args["codex"]) != 0 {
+			t.Errorf("all-tool fetch = %+v, want cutoff only for Claude Code", f.calls)
 		}
 	})
 }

@@ -17,13 +17,16 @@ func writeMatrix(t *testing.T, body string) string {
 }
 
 func TestLoadMatrixValid(t *testing.T) {
-	path := writeMatrix(t, `{"schema":1,"cases":[{"id":"x","args":[],"conf":["single","multi"]}]}`)
+	path := writeMatrix(t, `{"schema":1,"cases":[{"id":"x","args":[],"conf":["multi"],"seed_overlay":"later-days"}]}`)
 	m, err := LoadMatrix(path)
 	if err != nil {
 		t.Fatalf("LoadMatrix: %v", err)
 	}
 	if len(m.Cases) != 1 || m.Cases[0].ID != "x" {
 		t.Errorf("unexpected matrix: %+v", m)
+	}
+	if cases := Expand(m); len(cases) != 1 || cases[0].SeedOverlay != "later-days" {
+		t.Errorf("expanded matrix dropped seed_overlay: %+v", cases)
 	}
 }
 
@@ -63,6 +66,7 @@ func TestLoadMatrixValidationErrors(t *testing.T) {
 		{"id not a path component", `{"schema":1,"cases":[{"id":"a/b","args":[]}]}`, []string{`case "a/b"`, "single path component"}},
 		{"missing args", `{"schema":1,"cases":[{"id":"x"}]}`, []string{`case "x"`, "args"}},
 		{"unknown key", `{"schema":1,"cases":[{"id":"x","args":[],"colour":["red"]}]}`, []string{"colour"}},
+		{"invalid seed overlay", `{"schema":1,"cases":[{"id":"x","args":[],"seed_overlay":"../other"}]}`, []string{`case "x"`, "seed_overlay", "single path component"}},
 		{"invalid axis value", `{"schema":1,"cases":[{"id":"snap","args":[],"env":["loud"]}]}`, []string{`"snap"`, "env", `"loud"`}},
 		{"duplicate axis value", `{"schema":1,"cases":[{"id":"snap","args":[],"io":["tty","tty"]}]}`, []string{`"snap"`, "io", `"tty"`}},
 		{"unreadable", ``, nil},

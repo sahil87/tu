@@ -645,6 +645,12 @@ func stageCase(c harness.Case, cfg runConfig) (caseSide, error) {
 	if err := harness.StageHome(s.home, c.Conf, cfg.seedDir); err != nil {
 		return s, err
 	}
+	if c.SeedOverlay != "" {
+		overlay := filepath.Join(filepath.Dir(cfg.seedDir), "metrics-overlays", c.SeedOverlay)
+		if err := harness.CopyTree(overlay, filepath.Join(s.home, ".tu", "metrics_repo")); err != nil {
+			return s, fmt.Errorf("case %q seed overlay %q: %w", c.ID, c.SeedOverlay, err)
+		}
+	}
 	s.env = harness.BuildEnv(c, harness.EnvSpec{
 		HarnessBin: cfg.harnessBin,
 		Home:       s.home,

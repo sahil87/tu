@@ -1,6 +1,6 @@
 ---
 type: memory
-description: The ccusage source adapter — vendor-first binary resolution beside the running executable, the per-tool invocations map and argv composition, context-deadline exec with temp-file capture, Fetch/FetchAll with cache integration and identity stamping, and the command.Fetcher edge assertion.
+description: The ccusage adapter covers vendor-first binary resolution, per-tool arguments, telemetry-disabled exec, concurrent daily fetches, cache integration, and record identity stamping.
 ---
 
 # ccusage Adapter
@@ -16,6 +16,8 @@ description: The ccusage source adapter — vendor-first binary resolution besid
 ### Requirement: Invocation map and argv composition
 The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.Key` and carry, per tool, the per-agent subcommand `prefixArgs` (`cc`→`claude`, `codex`→`codex`, `oc`→`opencode`, `gemini`→`gemini`, `copilot`→`copilot`, `kimi`→`kimi`) and the JSON `labelKey` (`"date"` for every registry tool at ccusage v20); `registry_test.go` asserts the key set equals `fact.Tools` (see [tool-registry](/fact/tool-registry.md)). `argv(tool, period, extraArgs)` MUST compose `prefixArgs…, period, "--json", extraArgs…` (e.g. `claude daily --json`) as a slice handed to `os/exec` verbatim — no shell.
 
+The optional per-tool cutoff is appended as `--since YYYYMMDD`, for example `claude daily --json --since 20260106`. ([multi-mode](/command/multi-mode.md))
+
 #### Scenario: argv composition
 - GIVEN the `cc` tool, period `daily`, no extra args
 - WHEN a fetch runs against the fake ccusage with `TUDIFF_CALL_LOG` set
@@ -30,7 +32,9 @@ The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.
 - THEN it returns a `KindExec` error with detail `spawn ccusage ENOENT`
 
 ### Requirement: Exec semantics
-`run(ctx, tool, binary, args)` SHALL execute with `exec.CommandContext`, inheriting environment and cwd, capturing stdout and stderr into separate temp files with no size cap. Failure classification: context deadline → `KindTimeout` with detail `timeout after {elapsed}` rounded to milliseconds; non-zero exit or signal → `KindExec` with detail `Command failed: {binary} {args}\n{stderr}` (stderr verbatim — an empty stderr leaves the trailing newline); start failure → `KindExec` with the spawn detail (`spawn {binary} ENOENT` when the binary is missing). A successful run's stderr MUST be discarded, never forwarded.
+`run(ctx, tool, binary, args)` executes with `exec.CommandContext` and inherits the cwd and environment. Every ccusage child launched by tu receives `CCUSAGE_TELEMETRY_DISABLED=1`, overriding any inherited value. Maintainer capture sets the same override for the version probe and every fixture exec. ([fixture-corpus](/harness/fixture-corpus.md))
+
+The adapter captures stdout and stderr into separate temp files with no size cap. A context deadline yields `KindTimeout` with detail `timeout after {elapsed}` rounded to milliseconds. A non-zero exit or signal yields `KindExec` with detail `Command failed: {binary} {args}\n{stderr}`, preserving a trailing newline when stderr is empty. A start failure yields `KindExec` with the spawn detail, such as `spawn {binary} ENOENT`. Successful execs discard stderr.
 
 #### Scenario: Deadline fires
 - GIVEN an `sh` stub that sleeps 5 s and a context with a 200 ms timeout
@@ -46,7 +50,7 @@ The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.
 - THEN the binary is invoked exactly once, both results are equal, and every record carries the configured `User`/`Machine`
 
 ### Requirement: FetchAll collects in registry order
-`FetchAll(ctx, period, extraArgs, fresh)` SHALL fetch every tool in `fact.Tools` concurrently (one goroutine each, `sync.WaitGroup`, one result slot per registry index), never cancelling siblings on a failure, and return the records concatenated in registry order followed by the non-nil errors, also in registry order. A failed tool contributes no records.
+`FetchAll(ctx, period, argsByTool, fresh)` passes `argsByTool[tool.Key]` to each `Fetch`. A nil map or missing key produces the base argv. The shared `source.FetchAll` helper runs one goroutine per registry tool, waits for them all, and returns records and non-nil errors in registry order. A failed tool contributes no records.
 
 #### Scenario: Deterministic order regardless of completion
 - GIVEN the fake ccusage serving all six placeholder fixtures
@@ -60,6 +64,12 @@ The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.
 `*ccusage.Source` SHALL satisfy `command.Fetcher` and the sync `Fetcher`, asserted at compile time where `cmd/tu` assigns it (`src/go/cmd/tu/main.go`). `command.Fetcher.Fetch` takes the `fact.Tool` struct, not the key string.
 
 ## Design Decisions
+
+### Disable ccusage telemetry in the child environment
+**Decision**: append `CCUSAGE_TELEMETRY_DISABLED=1` to the environment of every tu and maintainer capture ccusage child.
+**Why**: usage reporting and fixture capture run ccusage without opting users into its telemetry. Go's exec environment resolves duplicate keys to the last value.
+**Rejected**: relying on callers to supply an opt-out in their shell or CI environment.
+*Introduced by*: 261205-0gma-incremental-ccusage-fetch-since
 
 ### Vendor-first binary resolution
 **Decision**: `ResolveBinary` checks the vendor tree beside the symlink-resolved executable before `PATH`.
@@ -92,7 +102,7 @@ The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.
 *Introduced by*: 260916-v0as-fact-source-ccusage
 
 ### WaitGroup, not errgroup
-**Decision**: `FetchAll` uses `sync.WaitGroup` with per-index result slots.
+**Decision**: `source.FetchAll` uses `sync.WaitGroup` with per-index result slots for the ccusage adapter and post-sync display.
 **Why**: collect-all semantics are the opposite of errgroup's cancel-on-first-error, and the choice keeps the module dependency-free.
 **Rejected**: `golang.org/x/sync/errgroup` (a first dependency with the wrong semantics).
 *Introduced by*: 260916-v0as-fact-source-ccusage

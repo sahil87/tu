@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "machine": "_placeholder",
-  "captured_at": "2026-09-18T11:14:26Z",
-  "ccusage_version": "20.0.19",
+  "captured_at": "2026-12-05T03:12:53Z",
+  "ccusage_version": "20.1.2",
   "ccusage_path": "",
   "platform": "derived",
   "timezone": "",
-  "derived_from": "live ccusage 20.0.19 `\u003cagent\u003e daily --json` output on dev-ws-sahil02, 2026-09-16 (real captures are local-only, never committed)",
+  "derived_from": "live ccusage 20.0.19 `\u003cagent\u003e daily --json` output on dev-ws-sahil02, 2026-09-16; shapes verified against ccusage 20.1.2 (real captures are local-only, never committed)",
   "fixtures": [
     {
       "source": "claude",

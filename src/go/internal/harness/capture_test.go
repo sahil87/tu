@@ -15,8 +15,12 @@ func writeStubCcusage(t *testing.T, dir string) string {
 	t.Helper()
 	path := filepath.Join(dir, "ccusage")
 	stub := `#!/bin/sh
+if [ "$CCUSAGE_TELEMETRY_DISABLED" != "1" ]; then
+  echo "ccusage telemetry is enabled" >&2
+  exit 1
+fi
 if [ "$1" = "--version" ]; then
-  echo "ccusage 20.0.19"
+  echo "ccusage ` + PlaceholderVersion + `"
   exit 0
 fi
 case "$1" in
@@ -50,6 +54,7 @@ func fixtureBySource(m *Manifest, source string) Fixture {
 // The R6 scenario: an empty -0.0 cell, a non-zero cell recorded (not fatal),
 // and a redacted path.
 func TestCaptureWithStub(t *testing.T) {
+	t.Setenv("CCUSAGE_TELEMETRY_DISABLED", "0")
 	tmp := t.TempDir()
 	stub := writeStubCcusage(t, tmp)
 	out := filepath.Join(tmp, "fixtures")
@@ -253,13 +258,14 @@ func TestResolveCcusageVendorOrder(t *testing.T) {
 }
 
 func TestCcusageVersion(t *testing.T) {
+	t.Setenv("CCUSAGE_TELEMETRY_DISABLED", "0")
 	stub := writeStubCcusage(t, t.TempDir())
 	v, err := CcusageVersion(stub)
 	if err != nil {
 		t.Fatalf("CcusageVersion: %v", err)
 	}
-	if v != "20.0.19" {
-		t.Errorf("CcusageVersion = %q, want 20.0.19", v)
+	if v != PlaceholderVersion {
+		t.Errorf("CcusageVersion = %q, want %s", v, PlaceholderVersion)
 	}
 }
 

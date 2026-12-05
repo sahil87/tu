@@ -244,6 +244,19 @@ func TestResolveBinaryMissing(t *testing.T) {
 	}
 }
 
+func TestRunDisablesTelemetry(t *testing.T) {
+	t.Setenv("CCUSAGE_TELEMETRY_DISABLED", "0")
+	t.Setenv("TU_TEST_CHILD_ENV", "inherited")
+	stub := writeStub(t, "#!/bin/sh\nprintf '%s %s' \"$CCUSAGE_TELEMETRY_DISABLED\" \"$TU_TEST_CHILD_ENV\"\n")
+	raw, err := run(context.Background(), lookupTool(t, "cc"), stub, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(raw); got != "1 inherited" {
+		t.Errorf("child environment = %q, want %q", got, "1 inherited")
+	}
+}
+
 func TestResolveBinaryPathFallback(t *testing.T) {
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "ccusage")
@@ -353,6 +366,38 @@ func TestFetchAllWeekly(t *testing.T) {
 		if err.Tool != fact.Tools[i].Key {
 			t.Errorf("error %d Tool = %q, want %q (registry order)", i, err.Tool, fact.Tools[i].Key)
 		}
+	}
+}
+
+func TestFetchAllPerToolArgs(t *testing.T) {
+	src := &Source{Binary: fakeBinary}
+	argsByTool := map[string][]string{
+		"cc":    {"--since", "20260106"},
+		"codex": {"--since", "20260107"},
+	}
+	records, errs := src.FetchAll(context.Background(), source.PeriodDaily, argsByTool, false)
+	if len(errs) != 0 {
+		t.Fatalf("FetchAll warnings = %v", errs)
+	}
+	var want []fact.Record
+	for _, tool := range fact.Tools {
+		dates := placeholderDates
+		switch tool.Key {
+		case "cc":
+			dates = dates[1:]
+		case "codex":
+			dates = dates[2:]
+		}
+		for _, date := range dates {
+			want = append(want, fact.Record{Tool: tool.Key, Date: date})
+		}
+	}
+	var got []fact.Record
+	for _, r := range records {
+		got = append(got, fact.Record{Tool: r.Tool, Date: r.Date})
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("FetchAll tool/date sequence = %v, want %v", got, want)
 	}
 }
 

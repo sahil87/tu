@@ -190,8 +190,8 @@ func TestNormalizeLabel(t *testing.T) {
 		{"", ""},
 	}
 	for _, tt := range tests {
-		if got := normalizeLabel(tt.in); got != tt.want {
-			t.Errorf("normalizeLabel(%q) = %q, want %q", tt.in, got, tt.want)
+		if got := NormalizeLabel(tt.in); got != tt.want {
+			t.Errorf("NormalizeLabel(%q) = %q, want %q", tt.in, got, tt.want)
 		}
 	}
 }

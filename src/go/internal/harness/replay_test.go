@@ -42,9 +42,9 @@ func TestCorpusLookupFirstHitWins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadCorpus: %v", err)
 	}
-	hit, ok := c.Lookup("claude", "daily", []string{"--json"})
+	hit, ok := c.lookup("claude", "daily", []string{"--json"})
 	if !ok {
-		t.Fatal("Lookup missed")
+		t.Fatal("lookup missed")
 	}
 	if hit.Matched != "dev-ws-sahil02/claude/daily.json" {
 		t.Errorf("matched = %q, want the first alias", hit.Matched)
@@ -58,7 +58,7 @@ func TestCorpusLookupFirstHitWins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadCorpus: %v", err)
 	}
-	hit2, ok := c2.Lookup("claude", "daily", []string{"--json"})
+	hit2, ok := c2.lookup("claude", "daily", []string{"--json"})
 	if !ok || hit2.Matched != PlaceholderAlias+"/claude/daily.json" {
 		t.Errorf("reversed order: matched = %q ok=%v", hit2.Matched, ok)
 	}
@@ -88,10 +88,10 @@ func TestCorpusLookupFlagOrderInsensitive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.Lookup("claude", "daily", []string{"--since", "2026-01-01", "--json"}); !ok {
+	if _, ok := c.lookup("claude", "daily", []string{"--since", "2026-01-01", "--json"}); !ok {
 		t.Error("flag order must not affect matching")
 	}
-	if _, ok := c.Lookup("claude", "daily", []string{"--json"}); ok {
+	if _, ok := c.lookup("claude", "daily", []string{"--json"}); ok {
 		t.Error("subset of args must not match")
 	}
 }
@@ -103,7 +103,7 @@ func TestCorpusLookupMissAndVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadCorpus must skip dirs without manifests: %v", err)
 	}
-	if _, ok := c.Lookup("kimi", "weekly", []string{"--json"}); ok {
+	if _, ok := c.lookup("kimi", "weekly", []string{"--json"}); ok {
 		t.Error("unknown cell must miss")
 	}
 	if got := c.Version(); got != "20.0.19" {
@@ -119,8 +119,37 @@ func TestCorpusLookupMissAndVersion(t *testing.T) {
 	}
 }
 
+func TestReplaySincePreservesRowBytes(t *testing.T) {
+	const prefix = `{ "extra": [], "daily" : `
+	const old = `{"date": "Feb 13, 2026", "costUSD": 1.000}`
+	const first = `{"date": "Feb 14, 2026", "costUSD": 2.500E-01}`
+	const last = `{"date": "2026-02-15", "costUSD": -0.0}`
+	const suffix = `, "totals": {"costUSD": 1.25} }` + "\n"
+	const raw = prefix + "[" + old + ", " + first + ", " + last + "]" + suffix
+	dir := writeAlias(t, t.TempDir(), PlaceholderAlias, []byte(raw), 0)
+	c, err := LoadCorpus([]string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ since, want string }{
+		{"20260213", raw},
+		{"20260214", prefix + "[" + first + "," + last + "]" + suffix},
+		{"20260216", prefix + "[]" + suffix},
+	} {
+		hit, ok, err := c.Replay("claude", "daily", []string{"--since", tc.since, "--json"})
+		if err != nil || !ok || string(hit.Stdout) != tc.want {
+			t.Errorf("Replay since %s = %q, matched = %v, err = %v, want %q", tc.since, hit.Stdout, ok, err, tc.want)
+		}
+	}
+	for _, flags := range [][]string{{"--json", "--since"}, {"--json", "--since", "20260230"}} {
+		if _, _, err := c.Replay("claude", "daily", flags); err == nil {
+			t.Errorf("Replay with argv %v should report an invalid cutoff", flags)
+		}
+	}
+}
+
 // A manifest entry naming a stderr sidecar whose file is missing is a
-// manifest/fixture mismatch: Lookup must continue to the next alias instead
+// manifest/fixture mismatch: lookup must continue to the next alias instead
 // of replaying a hit with silently empty stderr.
 func TestCorpusLookupMissingStderrSidecar(t *testing.T) {
 	root := t.TempDir()
@@ -141,7 +170,7 @@ func TestCorpusLookupMissingStderrSidecar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hit, ok := c.Lookup("claude", "daily", []string{"--json"})
+	hit, ok := c.lookup("claude", "daily", []string{"--json"})
 	if !ok || hit.Matched != "good/claude/daily.json" {
 		t.Errorf("matched = %q ok=%v, want the good alias to win", hit.Matched, ok)
 	}
@@ -151,7 +180,7 @@ func TestCorpusLookupMissingStderrSidecar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c2.Lookup("claude", "daily", []string{"--json"}); ok {
+	if _, ok := c2.lookup("claude", "daily", []string{"--json"}); ok {
 		t.Error("missing sidecar must not replay as a hit")
 	}
 }

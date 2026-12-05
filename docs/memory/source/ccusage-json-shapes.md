@@ -1,6 +1,6 @@
 ---
 type: memory
-description: The ccusage v20 per-agent daily JSON shapes Parse accepts — the {"daily":[...]} document, the ignored totals object, the codex costUSD/models{} outlier, the empty-agent daily: [] / -0.0 form, field fallbacks and coercion, and label normalization.
+description: Per-agent daily JSON shapes in the vendored ccusage release, including empty daily arrays, Codex field fallbacks, numeric coercion, and label normalization.
 ---
 
 # ccusage JSON Shapes
@@ -9,7 +9,7 @@ description: The ccusage v20 per-agent daily JSON shapes Parse accepts — the {
 
 ## Overview
 
-`Parse` in `src/go/internal/source/ccusage/normalize.go` converts one ccusage v20 per-agent document into `[]fact.Record`. The accepted shapes are live-verified against real captures of all six subcommands; the committed placeholder corpus under `harness/fixtures/_placeholder/` mirrors them (see [placeholder-corpus](/harness/placeholder-corpus.md)).
+`Parse` in `src/go/internal/source/ccusage/normalize.go` converts a per-agent ccusage document into `[]fact.Record`. Vendored ccusage 20.1.2 uses the same top-level and daily-row JSON shapes as the live captures underlying the placeholder corpus for all six tools. An empty cutoff window uses the same empty `daily` array shape as an agent with no data. ([placeholder-corpus](/harness/placeholder-corpus.md)) (0gma)
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Each `daily[]` entry SHALL map to `fact.Record{Date, Tool, Totals}` with: `Total
 - THEN it yields 3 records dated 2026-01-05, 2026-01-06, 2026-01-07, each `Totals{TotalCost: 0.5, InputTokens: 3000, OutputTokens: 400, CacheCreationTokens: 1000, CacheReadTokens: 20000, TotalTokens: 24400}` via the `costUSD` path; the other five fixtures yield the same dates and totals
 
 ### Requirement: Label normalization
-`Date` SHALL come from the entry's label key (`invocations[tool.Key].labelKey`, `"date"` for all six per-agent subcommands at ccusage v20) passed through `normalizeLabel`: ISO labels pass through unchanged; `"Feb 14, 2026"` becomes `"2026-02-14"` (day zero-padded); `"Feb 2026"` becomes `"2026-02"`; an unknown 3-letter month maps to `"00"`; a missing or non-string label yields `""`.
+`Date` comes from the entry's label key (`"date"` for all six tools) via `NormalizeLabel`, which also serves cutoff replay. ISO labels pass through. `"Feb 14, 2026"` becomes `"2026-02-14"`, `"Feb 2026"` becomes `"2026-02"`, and an unknown three-letter month maps to `"00"`. A missing or non-string label yields `""`. ([replayers](/harness/replayers.md))
 
 #### Scenario: Label forms
 - GIVEN the labels `"2026-02-14"`, `"Feb 14, 2026"`, `"Jan 3, 2026"`, `"Feb 2026"`, `"Xyz 5, 2026"`

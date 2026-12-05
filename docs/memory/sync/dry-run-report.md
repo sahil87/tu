@@ -1,6 +1,6 @@
 ---
 type: memory
-description: sync.FullSync and sync.Report.Format — one decision path for live and dry-run sync (fetch → per-tool Write → git half), the Report/ToolReport preview shape, WouldCommit, and the exact stdout byte rules of Report.Format
+description: Live and dry-run FullSync, per-tool cutoff fetches, fetched-day write decisions, the git preview, and Report.Format's stdout contract.
 ---
 
 # Dry-Run Report
@@ -9,20 +9,22 @@ description: sync.FullSync and sync.Report.Format — one decision path for live
 
 ## Overview
 
-`sync.FullSync` (`src/go/internal/sync/flow.go`) is one function covering both sync modes: fetch → per-tool `sync.Write` → (dry-run) a read-only git preview collected into a `sync.Report`, or (live) the `SyncMetrics` round trip and `.last-sync` touch. `Report.Format` (`src/go/internal/sync/report.go`) renders the dry-run preview as stdout lines. The write decisions come from [day-file-writer](/sync/day-file-writer.md); the live round trip is [git-flow](/sync/git-flow.md); the edge that prints the outcome is [multi-mode](/command/multi-mode.md).
+`sync.FullSync` reads the metrics store, fetches a daily window per tool, and applies the same write decisions in live and dry-run mode. `Report.Format` renders the dry-run preview as stdout lines. See [day-file-writer](/sync/day-file-writer.md), [git-flow](/sync/git-flow.md), and [entry-point](/command/entry-point.md).
 
 ## Requirements
 
 ### Requirement: FullSync runs one decision path for both modes
-`sync.FullSync(ctx, in Inputs, dryRun bool) (Outcome, error)` (`src/go/internal/sync/flow.go`) MUST be one function covering both modes. `sync.Inputs{Config, StateDir, Now, Source, Git}` carries the post-guard `config.Config`, the runtime-state dir where `.last-sync` lives, the clock, the fetch seam, and the git driver. `sync.Fetcher` MUST be the one-method interface `FetchAll(ctx, period string, extraArgs []string, fresh bool) ([]fact.Record, []*source.Error)` satisfied by `*ccusage.Source` at the edge; `sync` MUST NOT import the ccusage adapter. Both modes MUST fetch `FetchAll(ctx, source.PeriodDaily, nil, false)` (the cached daily fetch), group records by tool, and call `sync.Write(Config.MetricsDir, Config.User, Config.Machine, tool, recs, dryRun)` per `fact.Tools` in registry order. `sync.Outcome{OK, Report, Warnings, Lines}` carries the fetch's per-source errors in registry order as `Warnings` (the edge writes them BEFORE `Lines`, exactly where the fetch sits relative to every git call).
+`sync.FullSync(ctx, in Inputs, dryRun bool) (Outcome, error)` in `internal/sync/flow.go` takes `Inputs{Config, StateDir, Now, Source, Git}`. It reads the configured user's day-files through `metrics.Source`, computes each tool's cutoff with `query.StoredDayCutoff`, and calls `FetchAll(ctx, source.PeriodDaily, argsByTool, false)`. The same one-method `sync.Fetcher` interface serves `tu sync`, `tu sync --dry-run`, and the data command's `--sync` step. This fetch always uses the cache and the applicable cutoffs. ([multi-mode](/command/multi-mode.md))
 
-- **Dry-run** MUST collect `sync.ToolReport{Tool, Decisions}` per tool into a `sync.Report`, compute the git half read-only, touch nothing on disk, skip `SyncMetrics` and `TouchLastSync` entirely, and return `Outcome{OK: true, Report, Warnings}`.
-- **Live** MUST run `SyncMetrics(Config.MetricsDir, Config.User, Now, Git)` after the writes; on `ok` it MUST call `TouchLastSync(StateDir, Now)`; a `Write` or touch error MUST be returned as `error`.
+Both modes group the fetched rows by tool and call `sync.Write` in registry order. `Outcome.Warnings` carries the fetch warnings in registry order, which the edge prints before `Outcome.Lines`.
 
-#### Scenario: Dry-run touches nothing
-- **GIVEN** a configured metrics dir and a fetchable source
+- **Dry-run** collects `ToolReport{Tool, Decisions}` for fetched days only and computes the git preview with a read-only status call. It leaves metrics day-files and `.last-sync` untouched. The source fetch can populate the fetch cache. It returns `Outcome{OK: true, Report, Warnings}`.
+- **Live** runs `SyncMetrics(Config.MetricsDir, Config.User, Now, Git)` after the writes and calls `TouchLastSync(StateDir, Now)` if sync succeeds. Write and marker errors propagate.
+
+#### Scenario: Dry-run previews the fetched window
+- **GIVEN** own-machine day-files through January 7 and a source with January 5–7 records
 - **WHEN** `FullSync(ctx, in, true)` runs
-- **THEN** no directory is created, no file is written, no git command other than one read-only `status --porcelain {user}/` runs, and `.last-sync` is untouched
+- **THEN** the preview covers January 6–7, the metrics tree and marker stay untouched, and the sole git call is `status --porcelain {user}/`
 
 ### Requirement: Report carries the whole preview
 `sync.Report` MUST carry `MetricsDir, User, Machine, Tools []ToolReport` (in `fact.Tools` registry order), `WouldCommit bool`, and `CommitMessage string`. `WouldCommit` MUST be `anyWrite || dirty` where `anyWrite` is any `ActionWrite` decision and `dirty` is a non-empty trimmed `status --porcelain {user}/` run through `Git.Run` unconditionally (mirroring `SyncMetrics`' unconditional status — a tracked-but-deleted user dir still counts as dirty); any error from that status call MUST count as not dirty. `CommitMessage` MUST come from `sync.CommitMessage` — the same helper the live commit uses.
@@ -52,10 +54,10 @@ Pull/push MUST be reported as the operations that would follow, never executed o
 ## Design Decisions
 
 ### One FullSync with a dryRun flag
-**Decision**: a single `sync.FullSync` runs fetch → per-tool `Write(dryRun)` → (dry) read-only git half into a `Report`, or (live) `SyncMetrics` + `TouchLastSync`.
+**Decision**: a single `sync.FullSync` uses the same per-tool cutoff fetch and `Write(dryRun)` path for both modes. Dry run previews the git operations, and live sync runs them and records success.
 **Why**: the preview must share the live decision path; two functions would drift.
 **Rejected**: separate `Preview`/`Sync` functions sharing helpers (two call graphs to keep in lock-step).
-*Introduced by*: 260916-lsml-sync-metrics-writer
+*Introduced by*: 260916-lsml-sync-metrics-writer (shared flow), 261205-0gma-incremental-ccusage-fetch-since (cutoff)
 
 ### Dry-run shares the real decision path, not a parallel one
 **Decision**: the dry-run computes its preview from the same `sync.Write` decisions a live run produces; only the filesystem effects are gated.

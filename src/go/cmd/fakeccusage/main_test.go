@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,6 +79,44 @@ func TestHitReplaysVerbatim(t *testing.T) {
 	}
 	if stderr.String() != "a warning\n" {
 		t.Errorf("stderr = %q, want recorded stderr", stderr.String())
+	}
+}
+
+func TestReplaySinceLogsBaseFixtureAndOriginalArgs(t *testing.T) {
+	root := t.TempDir()
+	dir := buildAlias(t, root, harness.PlaceholderAlias, []byte(`{"daily":[{"date":"2026-01-05"},{"date":"2026-01-06"}]}`), nil, 0)
+	m, err := harness.ReadManifest(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Fixtures[0].Unconfirmed = true
+	if err := harness.WriteManifest(dir, m); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(root, "calls.jsonl")
+	t.Setenv(harness.CallLogEnv, logPath)
+
+	var stdout, stderr bytes.Buffer
+	args := []string{"claude", "daily", "--json", "--since", "20260106"}
+	if code := run(args, envWith(fixturesEnv, dir), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit = %d, stderr = %s", code, &stderr)
+	}
+	if got := stdout.String(); got != `{"daily":[{"date":"2026-01-06"}]}` {
+		t.Errorf("stdout = %q", got)
+	}
+	raw, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var call struct {
+		Argv []string `json:"argv"`
+	}
+	if err := json.Unmarshal(raw, &call); err != nil || !slices.Equal(call.Argv, args) {
+		t.Fatalf("call log = %s, err = %v, want argv %v", raw, err, args)
+	}
+	unconfirmed, err := harness.UnconfirmedReplays(logPath, []string{dir})
+	if err != nil || !unconfirmed {
+		t.Errorf("unconfirmed replay = %t, err = %v", unconfirmed, err)
 	}
 }
 

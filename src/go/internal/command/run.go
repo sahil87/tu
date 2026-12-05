@@ -20,7 +20,7 @@ import (
 // (asserted where cmd/tu assigns it).
 type Fetcher interface {
 	Fetch(ctx context.Context, tool fact.Tool, period string, extraArgs []string, fresh bool) ([]fact.Record, *source.Error)
-	FetchAll(ctx context.Context, period string, extraArgs []string, fresh bool) ([]fact.Record, []*source.Error)
+	FetchAll(ctx context.Context, period string, argsByTool map[string][]string, fresh bool) ([]fact.Record, []*source.Error)
 }
 
 // Repo is what command needs from the metrics repo: the profile list and one
@@ -33,7 +33,7 @@ type Repo interface {
 }
 
 // Writer is what command needs from the metrics-repo writer: the own-user
-// day-file write that precedes every repo read in multi mode. sync.Writer
+// day-file write that precedes the final own-user repo read. sync.Writer
 // satisfies it (asserted where cmd/tu assigns it). Nil = no write (tests).
 type Writer interface {
 	Write(user, machine string, tool fact.Tool, recs []fact.Record) error
@@ -57,6 +57,9 @@ type Deps struct {
 	Now    func() time.Time // time.Now at the edge; fixed in tests
 	Colors ansi.Colors
 	Width  int // stdout TTY width, probed at the edge (80 when piped); per-poll under watch
+	// BypassCache gives every watch poll a new fetch. Only the request's
+	// Fresh flag also clears the stored-day cutoff.
+	BypassCache bool
 	// Live is nil for one-shot runs and set per poll by the watch loop's Poll
 	// closure. Render state, not CLI grammar — Request stays the parse tree.
 	Live *LiveOptions
@@ -260,12 +263,12 @@ func buildHistoryBreakdown(req Request, cfg config.Config, raw []fact.Record) *v
 // errors, choosing the TS path by mode and -u (intake §7.3):
 //
 //	single                           live fetch (as today)
-//	multi, -u "" or -u == cfg.User   live fetch → per tool in registry order:
+//	multi, -u "" or -u == cfg.User   read own cutoffs → live fetch → per tool:
 //	                                 Writer.Write(cfg.User, cfg.Machine, tool,
 //	                                 live-by-tool) when Writer != nil, THEN
 //	                                 stored := Read(cfg.User, tool) → own/others
 //	                                 split on Machine == cfg.Machine →
-//	                                 MaxMerge(live, own) ++ others. A write
+//	                                 merge own days ++ others. A write
 //	                                 error propagates out of Run (the TS crash
 //	                                 path; the edge prints it, exit 1).
 //	multi, -u all                    for u in Repo.Users(): Read(u, tool) per
@@ -296,32 +299,38 @@ func gather(ctx context.Context, req Request, cfg config.Config, deps Deps) ([]f
 		}
 		return gatherOwn(ctx, req, cfg, deps, tools)
 	}
-	recs, errs := fetchLive(ctx, req, deps, tools)
+	recs, errs := fetchLive(ctx, req, deps, tools, nil)
 	return recs, errs, nil
 }
 
 // fetchLive is the B2 live fetch: daily only (roll-up is client-side),
-// FetchAll for all tools or Fetch for one, Fresh honored, errors collected.
-func fetchLive(ctx context.Context, req Request, deps Deps, tools []fact.Tool) ([]fact.Record, []*source.Error) {
+// FetchAll for all tools or Fetch for one, with the request or watch cache policy.
+func fetchLive(ctx context.Context, req Request, deps Deps, tools []fact.Tool, argsByTool map[string][]string) ([]fact.Record, []*source.Error) {
+	fresh := req.Flags.Fresh || deps.BypassCache
 	if req.Source == "" {
-		return deps.Source.FetchAll(ctx, source.PeriodDaily, nil, req.Flags.Fresh)
+		return deps.Source.FetchAll(ctx, source.PeriodDaily, argsByTool, fresh)
 	}
-	recs, serr := deps.Source.Fetch(ctx, tools[0], source.PeriodDaily, nil, req.Flags.Fresh)
+	tool := tools[0]
+	recs, serr := deps.Source.Fetch(ctx, tool, source.PeriodDaily, argsByTool[tool.Key], fresh)
 	if serr != nil {
 		return recs, []*source.Error{serr}
 	}
 	return recs, nil
 }
 
-// gatherOwn is the multi-mode own-user path, the TS write-then-read shape:
-// after the live fetch, per tool in registry order, the never-shrink day-file
-// write (when a Writer is wired) precedes the repo read, then the machine's
-// own stored day-files reconcile with the live fetch by whole-record max
-// (never summed — a stored file only ever holds the fullest snapshot), and
-// the other machines' records follow in walk order. A write error aborts the
-// run (the TS crash path).
+// gatherOwn reads cutoffs before fetching. The final repo read still follows
+// the never-shrink write so the merge sees the latest stored values.
 func gatherOwn(ctx context.Context, req Request, cfg config.Config, deps Deps, tools []fact.Tool) ([]fact.Record, []*source.Error, error) {
-	live, errs := fetchLive(ctx, req, deps, tools)
+	var argsByTool map[string][]string
+	if !req.Flags.Fresh {
+		now := deps.Now()
+		argsByTool = make(map[string][]string, len(tools))
+		for _, tool := range tools {
+			cutoff := query.StoredDayCutoff(deps.Repo.Read(cfg.User, tool), tool.Key, cfg.Machine, now)
+			argsByTool[tool.Key] = source.SinceArgs(cutoff)
+		}
+	}
+	live, errs := fetchLive(ctx, req, deps, tools, argsByTool)
 	byTool := make(map[string][]fact.Record, len(tools))
 	for _, r := range live {
 		byTool[r.Tool] = append(byTool[r.Tool], r)
@@ -341,10 +350,27 @@ func gatherOwn(ctx context.Context, req Request, cfg config.Config, deps Deps, t
 				others = append(others, r)
 			}
 		}
-		recs = append(recs, query.MaxMerge(byTool[tool.Key], own)...)
+		recs = append(recs, mergeOwn(byTool[tool.Key], own)...)
 		recs = append(recs, others...)
 	}
 	return recs, errs, nil
+}
+
+// mergeOwn orders the machine's days before the breakdown sums them. The
+// order is independent of which transcripts remain live or were fetched.
+// Labels that aren't ISO days follow in merge order.
+func mergeOwn(live, own []fact.Record) []fact.Record {
+	merged := query.MaxMerge(live, own)
+	dated := merged[:0]
+	var undated []fact.Record
+	for _, r := range merged {
+		if _, err := time.Parse(time.DateOnly, r.Date); err != nil {
+			undated = append(undated, r)
+			continue
+		}
+		dated = append(dated, r)
+	}
+	return append(query.SortByDate(dated), undated...)
 }
 
 // gatherUser is the repo-only -u <other> path: the user's records per tool in

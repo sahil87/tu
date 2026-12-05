@@ -1,6 +1,6 @@
 ---
 type: memory
-description: "The committed golden corpus harness/golden/ — the differential harness's oracle: the manifest.json/run-<case>/live-<step> layout and manifest fields with the matrix-hash drift guard, tree.json's hash-pinned metrics-repo tree, the $HOME/$VERSION/$MACHINE/$USER normalisations (plus $TMP/$REPO in live), the pinned zone-less clock feeding TUDIFF_NOW, and the --update refresh discipline under Output Stability."
+description: "The differential harness's committed golden corpus, including run and live files, the manifest and matrix-hash guard, metrics-tree snapshots, cutoff and full-rescan cases, byte normalization, the pinned clock, and the update contract."
 ---
 # Golden Corpus
 
@@ -8,12 +8,12 @@ description: "The committed golden corpus harness/golden/ — the differential h
 
 ## Overview
 
-`harness/golden/` is the committed byte corpus the differential harness compares `bin/tu` against — the retired TypeScript implementation's output for the full matrix and the live sequence, frozen as files (6wpm). The run driver that consumes it is in [differential-harness](/harness/differential-harness.md); the comparison rules in [comparison-and-live](/harness/comparison-and-live.md).
+`harness/golden/` is the differential harness's committed oracle for `bin/tu`. It holds the TypeScript-compatible matrix and live sequence plus the Go captures for the paired incremental and fresh cases. See [the run driver](/harness/differential-harness.md) and [the comparison rules](/harness/comparison-and-live.md). (6wpm) (0gma)
 
 ## Requirements
 
 ### Requirement: Corpus layout
-`harness/golden/` holds `manifest.json` at the root, `run/<case ID as nested dirs>/` per expanded matrix case (452 today), and `live/<step>/` per live step (the seven sync steps plus `repair-dry-run` and `repair-write`). A run case dir holds `stdout`, `stderr`, `exit` for pipe cases or `tty`, `exit` for tty cases, plus `tree.json`; `exit` is the decimal exit code with a trailing newline. A live step dir holds `stdout`, `stderr`, `exit`, `tree.json`, and — exactly where the step pins them — `status.txt` (the clone's `git status --porcelain` after the step) and `log.txt` (its `git log --format=%H%n%s -p main`, hashes included; the pinned git identity and fixed commit dates make them reproducible). All loader/writer code lives in `src/go/internal/harness/golden.go` (stdlib-only): `LoadGoldenManifest`/`WriteGoldenManifest`, `MatrixSHA256`, `TreeSnapshot`/`TreeSnapshotLive`/`TreeSnapshotRepo`, `WriteTree`/`LoadTree`/`CompareTree`/`CompareLiveTree`/`CompareTreeSnapshot`, `GoldenCaseDir`/`GoldenLiveDir`, `WriteGoldenCase`/`LoadGoldenCase`, `WriteGoldenExtra`/`LoadGoldenExtra`, `NormalizeVersion`, and `ProbeIdentity`/`NormalizeIdentity`/`NormalizeTreeIdentity`.
+`harness/golden/` holds `manifest.json` at the root, `run/<case ID as nested dirs>/` per expanded matrix case, and `live/<step>/` per live step (the seven sync steps plus `repair-dry-run` and `repair-write`). A run case dir holds `stdout`, `stderr`, `exit` for pipe cases or `tty`, `exit` for tty cases, plus `tree.json`; `exit` is the decimal exit code with a trailing newline. A live step dir holds `stdout`, `stderr`, `exit`, `tree.json`, and — exactly where the step pins them — `status.txt` (the clone's `git status --porcelain` after the step) and `log.txt` (its `git log --format=%H%n%s -p main`, hashes included; the pinned git identity and fixed commit dates make them reproducible). All loader/writer code lives in `src/go/internal/harness/golden.go` (stdlib-only): `LoadGoldenManifest`/`WriteGoldenManifest`, `MatrixSHA256`, `TreeSnapshot`/`TreeSnapshotLive`/`TreeSnapshotRepo`, `WriteTree`/`LoadTree`/`CompareTree`/`CompareLiveTree`/`CompareTreeSnapshot`, `GoldenCaseDir`/`GoldenLiveDir`, `WriteGoldenCase`/`LoadGoldenCase`, `WriteGoldenExtra`/`LoadGoldenExtra`, `NormalizeVersion`, and `ProbeIdentity`/`NormalizeIdentity`/`NormalizeTreeIdentity`.
 
 ### Requirement: manifest.json
 `manifest.json` is produced from `harness.GoldenManifest` (2-space JSON, trailing newline; loading rejects unknown fields, trailing content, and any schema other than 1) with fields in serialized order: `schema`, `oracle` (the capturing binary as invoked — `bin/tu`), `oracle_version` (the probed `<oracle> --version` last field), `node_version` (the Node runtime version at capture; empty for a Go capture), `captured_at` (RFC 3339 UTC), `now` (the pinned zone-less local timestamp), `script` (the `script(1)` flavour — `util-linux` or `bsd`), `platform` (`<GOOS>/<GOARCH>`), `fixtures` (`["_placeholder"]` — the committed corpus is placeholder-only, real captures never enter it), `matrix_sha256` (hex sha256 of `harness/matrix.json` at capture time), `cases`, and `live_steps`. Compare mode refuses to run — preflight exit 2 — when the manifest is missing or invalid, when `matrix_sha256` differs from the current matrix's hash, or when an expanded case or live step has no golden dir (the exact messages are in [differential-harness](/harness/differential-harness.md)); the harness never reports a vacuous green.
@@ -25,6 +25,9 @@ description: "The committed golden corpus harness/golden/ — the differential h
 - **GIVEN** a sync case whose Go side wrote a day-file with different bytes
 - **WHEN** the written tree is compared against `tree.json`
 - **THEN** the case is red on channel `tree` naming the first differing path; storing the tree as sha256+size pins that byte surface without committing the tree
+
+### Requirement: Monthly cutoff and full-rescan goldens
+`run/cc-monthly-incremental/multi/default/pipe/fixed/` and `run/cc-monthly-fresh/multi/default/pipe/fixed/` each pin stdout, empty stderr, exit 0, and the metrics tree. The incremental case fetches Claude daily rows from January 6 onward and keeps January 5 at the stored `$0.25`, for a January total of `$1.90`. The fresh case fetches full history and updates January 5 to `$0.50`, for a total of `$2.15`. The manifest counts 454 run cases and nine live steps. ([matrix-and-staging](/harness/matrix-and-staging.md)) (0gma)
 
 ### Requirement: Byte channels are stored normalised
 Byte channels are stored exactly as `harness.Compare` compares them: after `NormalizeHome` (the staged `$HOME` → the literal `$HOME`), then `NormalizeVersion` (the probed `<bin> --version` value, e.g. `v0.12.2`, and its `v`-stripped bare form → `$VERSION`, longest form first so the bare form never matches inside the v-form), then `NormalizeIdentity` (the capturing machine's hostname → `$MACHINE`, whole-token; its username → `$USER`, whole path segment). The same pipeline runs on the Go side's fresh capture at compare time with the Go side's probed values, so the `--version`, `-v`, and `help-dump` goldens hold across releases and the corpus carries no real host identity. `tree.json` path keys receive the same identity normalisation (day-file contents carry none, so hashes pass through). In `live`, channels additionally replace the temp root with `$TMP` (real git's error text embeds the missing-remote path verbatim), and the repair steps replace the repo path with `$REPO`.
@@ -48,15 +51,15 @@ Byte channels are stored exactly as `harness.Compare` compares them: after `Norm
 ## Design Decisions
 
 ### The committed corpus is the oracle — frozen goldens, not a live binary
-**Decision**: `tudiff` byte-diffs `bin/tu` against committed golden captures under `harness/golden/`; the oracle the bytes came from is retired.
+**Decision**: `tudiff` compares `bin/tu` against committed golden captures under `harness/golden/`.
 **Why**: An oracle that runs (the last TypeScript bundle) keeps `node` on every CI runner and developer machine; goldens make the harness self-contained and reuse the constitution's `testdata/*.golden` + `-update` discipline, lifted to the binary level.
 **Rejected**: Running the last TS release tarball as the oracle (still needs node); reducing the harness to unit goldens only (loses the full-matrix gate).
 *Introduced by*: 260925-6wpm-remove-src-node
 
-### Capture provenance: the Node oracle's bytes, regenerated from the proven-identical Go binary
-**Decision**: The corpus's bytes originate from the frozen TypeScript oracle (`node dist/tu.mjs`) at `v0.12.2`, captured on 2026-09-25 on Linux with util-linux `script` and `now` pinned to that date's noon; once identity normalisation (`$MACHINE`/`$USER`) landed, the corpus was regenerated in place via `--update` from the Go binary — which the committed corpus had just proven byte-identical to the Node capture — so the manifest's `oracle` reads `bin/tu` while `now` stays pinned to the original date.
-**Why**: Goldens can only be captured while the oracle still runs, so the freeze preceded the toolchain's removal in the same change; regenerating from the proven-equal Go binary applied the identity normalisation without trusting any new oracle.
-**Rejected**: Re-capturing after the removal (no oracle left to prove the bytes against); keeping the capture machine's hostname/username in the corpus (leaks real identity into a public repo).
+### Baseline capture provenance and identity normalization
+**Decision**: The baseline matrix and live goldens preserve the TypeScript oracle's v0.12.2 bytes with identity normalization from the byte-equivalent Go capture. The manifest identifies `bin/tu` as its oracle and pins `now` to `2026-09-25T12:00:00`.
+**Why**: stable captures preserve the established output contract and substituting identity sentinels removes the capture machine's host and user names.
+**Rejected**: retaining capture-specific identities in committed output.
 *Introduced by*: 260925-6wpm-remove-src-node
 
 ### A zone-less pinned clock over per-zone timestamps

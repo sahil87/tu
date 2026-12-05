@@ -2,7 +2,6 @@ package ccusage
 
 import (
 	"context"
-	"sync"
 
 	"github.com/sahil87/tu/internal/fact"
 	"github.com/sahil87/tu/internal/source"
@@ -72,29 +71,10 @@ func (s *Source) Fetch(ctx context.Context, tool fact.Tool, period string, extra
 // the non-nil errors, also in registry order. It never stops early: one
 // failing tool does not cancel the others, and a failed tool contributes no
 // records.
-func (s *Source) FetchAll(ctx context.Context, period string, extraArgs []string, fresh bool) ([]fact.Record, []*source.Error) {
-	recSlots := make([][]fact.Record, len(fact.Tools))
-	errSlots := make([]*source.Error, len(fact.Tools))
-
-	var wg sync.WaitGroup
-	for i, tool := range fact.Tools {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			recSlots[i], errSlots[i] = s.Fetch(ctx, tool, period, extraArgs, fresh)
-		}()
-	}
-	wg.Wait()
-
-	var records []fact.Record
-	var errs []*source.Error
-	for i := range fact.Tools {
-		records = append(records, recSlots[i]...)
-		if errSlots[i] != nil {
-			errs = append(errs, errSlots[i])
-		}
-	}
-	return records, errs
+func (s *Source) FetchAll(ctx context.Context, period string, argsByTool map[string][]string, fresh bool) ([]fact.Record, []*source.Error) {
+	return source.FetchAll(func(tool fact.Tool) ([]fact.Record, *source.Error) {
+		return s.Fetch(ctx, tool, period, argsByTool[tool.Key], fresh)
+	})
 }
 
 // stamp sets User/Machine on every record in place and returns the slice.

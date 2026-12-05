@@ -23,7 +23,7 @@ The differential harness replays recorded ccusage output and stubs git so the sh
 #### Scenario: All green against the committed corpus
 - **GIVEN** the committed goldens and a `bin/tu` built from HEAD
 - **WHEN** `just go-diff --placeholder` runs
-- **THEN** the summary is `452 cases — 452 green, 0 red (0 expected, 0 unexpected), 0 timeout` and the exit code is 0, with no `node` binary on `PATH`
+- **THEN** the summary is `454 cases — 454 green, 0 red (0 expected, 0 unexpected), 0 timeout` and the exit code is 0, with no `node` binary on `PATH`
 
 ### Requirement: Pipe and TTY execution
 `io: pipe` runs the side with stdin `/dev/null` and stdout/stderr captured into separate byte buffers, bounded by `--timeout` via `exec.CommandContext`; a deadline records `TimedOut` with exit −1. `io: tty` runs the side under `script(1)` with the wrapper `stty cols 120 rows 40; <cmd> <args…>; printf '\n__TUDIFF_EXIT=%s\n' "$?"` (arguments shell-quoted), invoked as `script -q -e -c "<wrapper>" /dev/null` on util-linux and `script -q /dev/null sh -c "<wrapper>"` on BSD; the flavour is detected once per run (`script --version` succeeding → util-linux) and recorded in the report header. The merged transcript — the pty's `\r\n` endings kept verbatim — is the single `tty` channel; the trailing `__TUDIFF_EXIT=<n>` sentinel (with its preceding line break) is parsed into the exit code and removed before comparison, and a missing or malformed sentinel yields exit −1 with the capture error `no exit sentinel`, never a false green.
