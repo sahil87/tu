@@ -1,6 +1,6 @@
 ---
 type: memory
-description: Multi-mode record composition — command.gather's four record paths by mode and -u, the own-user write-then-MaxMerge path, the repo-only -u paths, the mode-keyed snapshot label rule, and the auto-clone guard's placement in the data path
+description: Multi-mode record composition — per-tool stored-day cutoffs, own-machine writes and chronological merges, repo-only user paths, the snapshot label rule, and the auto-clone guard.
 ---
 # Multi Mode
 
@@ -18,8 +18,8 @@ Multi mode turns the per-machine live views into one per-user (and, with `-u all
 ### Requirement: gather selects the record path by mode and -u
 `gather(ctx, req, cfg, deps)` (`internal/command/run.go`) iterates tools in registry order (all `fact.Tools`, or the one requested tool via `fact.Lookup`) and selects the record path by mode and `-u`:
 
-- **single** — the live fetch: `FetchAll` for all tools or `Fetch` for one, `source.PeriodDaily`, no extra args, `Fresh` honored, errors collected into `Result.Warnings` ([ccusage-adapter](/source/ccusage-adapter.md)).
-- **multi, `-u ""` or `-u == cfg.User`** — `gatherOwn`, the write-then-read path: the live fetch, then per tool in registry order `Writer.Write(cfg.User, cfg.Machine, tool, live-by-tool)` when a `Writer` is wired (the never-shrink day-file write, [day-file-writer](/sync/day-file-writer.md)), THEN `Repo.Read(cfg.User, tool)` split on `Machine == cfg.Machine` into `own`/`others`; the records are `query.MaxMerge(live, own)` followed by `others` in walk order. A write error propagates out of `gather` and `Run` — the edge prints it, exit 1. `-u <cfg.User>` is byte-identical to no `-u`.
+- **single** — fetch full daily history with `FetchAll` or `Fetch`, honoring the cache policy and collecting errors into `Result.Warnings` ([ccusage-adapter](/source/ccusage-adapter.md)).
+- **multi, `-u ""` or `-u == cfg.User`** — `gatherOwn` reads each requested tool's cutoff and fetches live records. In registry order it passes the fetched rows to `Writer.Write` when wired, reads `Repo.Read(cfg.User, tool)` again, and splits on `Machine == cfg.Machine`. It merges the own-machine rows and appends other machines in walk order. A write error propagates through `Run` to stderr and exit 1. Omitting `-u` and supplying the configured user produce identical output. ([day-file-writer](/sync/day-file-writer.md))
 - **multi, `-u all`** — `gatherAllUsers`: for each `u` in `Repo.Users()`, `Repo.Read(u, tool)` per tool — no live fetch, no source errors.
 - **multi, `-u <other>`** — `gatherUser`: `Repo.Read(user) (tool)` per tool — no live fetch, no source errors.
 
@@ -30,16 +30,21 @@ The repo-only paths make no ccusage call at all ([metrics-reader](/source/metric
 - **WHEN** `gather` runs
 - **THEN** zero ccusage calls are made and no source warnings are produced
 
-### Requirement: MaxMerge is the own-machine high-water merge
-Per key `(Date, Tool, User, Machine)`, `query.MaxMerge(live, own)` keeps whichever WHOLE record — live or stored — has the greater `TotalCost`; ties go to live ([aggregation](/query/aggregation.md)). Never field-wise, never summed: stored day-files are never-shrink high-water marks ([day-file-writer](/sync/day-file-writer.md)), so the max reconciles the live view (which under-reports days whose transcripts the tool has purged) with the machine's own snapshots without double-counting a partially-purged day's residual. (srmi)
+### Requirement: Per-tool stored-day cutoff
+`command.gatherOwn` and `sync.FullSync` read the configured user's metrics for each tool before fetching when using cutoffs. The shared pure helper `query.StoredDayCutoff` in `internal/query/cutoff.go` takes the latest valid ISO day for that tool and machine, clamps it to today in the supplied clock's local calendar, then subtracts one calendar day. History with no usable day or a cutoff before year zero yields a full fetch. `source.SinceArgs` formats a usable cutoff as inclusive ccusage argv `--since YYYYMMDD`. tu's own `--since` and `--until` filter the display after gathering. ([dry-run-report](/sync/dry-run-report.md))
+
+Days before the cutoff retain their stored values. To pick up historical pricing changes, late transcripts, or gaps in stored history, an explicit `--fresh` data request fetches full available history and applies the same never-shrink write guard. Watch polls bypass the cache and use the stored cutoff unless the request includes `--fresh`. (0gma)
+
+### Requirement: Own-machine high-water merge and ordering
+Per key `(Date, Tool, User, Machine)`, `query.MaxMerge(live, own)` keeps the whole record with the greater `TotalCost`, breaking ties in favor of live rows. Days present in only one input carry through. `mergeOwn` sorts valid ISO days in ascending date order on every own-machine path, including full fetches and explicit `--fresh`. Non-day labels follow in merge order. ([aggregation](/query/aggregation.md)) (srmi) (0gma)
 
 #### Scenario: Both arms of the max-merge
 - **GIVEN** live `cc` records `2026-01-05..07` at `$0.50`, stored own-machine day-files `2026-01-05` (`$0.25`) and `2026-01-06` (`$0.75`), and another machine's `$0.40` on `2026-01-06`
-- **WHEN** `tu cc h --since 2026-01-01 --until 2026-01-31` runs in multi mode
+- **WHEN** `tu cc h --since 2026-01-01 --until 2026-01-31 --fresh` runs in multi mode
 - **THEN** the rows are `$0.50` (live wins), `$1.15` (stored `$0.75` wins, plus the other machine's `$0.40`), `$0.50`; the Total is `$2.15`
 
 ### Requirement: Un-collapsed records with a caller-side collapse
-`gather` returns the stamped, un-collapsed per-machine/per-user records in a fixed order — the own machine first (the `MaxMerge` output), then other machines in walk order; for `-u all`, users ascending then walk order. The callers apply `query.Collapse(recs, Tool, Date)` followed by a stable date sort before the `Window`/`RollUp`/`GroupBy` tail — the daily cross-machine/cross-user sum reproduces the reference summation association for `--json`'s raw float bytes, and in single mode the collapse is the identity (one pathway, not two) — while the `--by-machine` breakdown groups the same raw records on the machine/user dimension the collapse would drop ([aggregation](/query/aggregation.md), [breakdown](/view/breakdown.md), [snapshot](/view/snapshot.md)). (xivf) (pmsd)
+`gather` returns stamped, un-collapsed records. For each tool on the own-user path, the sorted own-machine merge precedes the other machines in walk order. For `-u all`, users are read in ascending order. The callers apply `query.Collapse(recs, Tool, Date)` and a stable date sort before `Window`/`RollUp`/`GroupBy`. The `--by-machine` breakdown groups the raw records by machine or user. ([aggregation](/query/aggregation.md), [breakdown](/view/breakdown.md), [snapshot](/view/snapshot.md)) (xivf) (pmsd)
 
 ### Requirement: The snapshot label rule is keyed on mode
 `runSnapshot` clears every `ToolTotals.Label` only when `Mode == Single && Source == "" && Period == Daily && !Flags.ByMachine` — the bare-label behavior is a single-mode artifact of the all-tools daily fetch. In multi mode every snapshot builds from merged entries, so a tool with a record on the current label carries `label` in `--json`; `tu cc --json` (any period) and `tu m --json` carry it in single mode too. Under `--by-machine` the clear does not apply even in single mode. (3am6) (pmsd)
@@ -54,11 +59,23 @@ The cap ([guards](/command/guards.md)) defaults the floor before `gather` runs, 
 
 ## Design Decisions
 
-### Write-then-read on the own-user path
-**Decision**: `gatherOwn` runs the never-shrink-guarded day-file write (per tool in registry order, through `Deps.Writer`) after the live fetch and BEFORE `Repo.Read`; a nil `Writer` means no write (tests).
-**Why**: the own machine's day-file write on every multi-mode data command is the wire protocol between machines in a mixed fleet. Write-then-max-merge is arithmetically identical to max-merge alone for the rendered bytes: a stored file only ever holds a value the never-shrink guard let through, and the guard lets through exactly the values that win the max.
+### Write before the final own-user read
+**Decision**: `gatherOwn` passes fetched records through `Deps.Writer` before its final repo read and whole-record max merge. A nil writer skips the write.
+**Why**: the write makes each machine's high-water snapshots available for sync. The final read sees accepted updates, and the max merge preserves fuller stored snapshots when retained transcripts provide only part of a day's usage.
 **Rejected**: a read-only port (a binary in a mixed fleet would contribute nothing to the shared repo; the worst field failure is a bad sync write, gated by the harness's `tree` channel and live runs).
 *Introduced by*: 260610-srmi (max-merge), 260916-lsml-sync-metrics-writer (write seam)
+
+### Fetch from each tool and machine's stored day
+**Decision**: use the locally clamped latest stored day with a one-day overlap for both display and sync.
+**Why**: a full fetch seeds the store, and each later fetch refreshes the most recent stored day and following days. The overlap accommodates local day-boundary shifts and clock skew. Completed earlier days come from the stored snapshots. The writer consumes each tool's rows in fetch order, so an interrupted write of chronologically ordered daily rows cannot persist a later row ahead of an earlier unwritten row in the same batch. The cutoff assumes complete earlier history and leaves late changes outside the window to explicit full rescans.
+**Rejected**: a global latest day across tools or machines, which can skip days that the selected tool and machine have yet to fetch.
+*Introduced by*: 261205-0gma-incremental-ccusage-fetch-since
+
+### Chronological own-machine merge
+**Decision**: sort the merged own-machine ISO days on both incremental and full fetch paths.
+**Why**: a cutoff fetch cannot determine which earlier days ccusage would still return from retained transcripts. Summing the same dates in the same order keeps the machine breakdown and its unrounded JSON floats stable.
+**Rejected**: preserving live-first merge order, which associates floating-point additions differently when an early row comes from the store instead of the live fetch.
+*Introduced by*: 261205-0gma-incremental-ccusage-fetch-since
 
 ### Daily collapse before roll-up, for float parity
 **Decision**: `runSnapshot`/`runHistory` run `SortByDate(Collapse(recs, Tool, Date))` on `gather`'s un-collapsed records; the `Window` → `RollUp` → `GroupBy` tail is unchanged.

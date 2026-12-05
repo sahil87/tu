@@ -1,6 +1,6 @@
 ---
 type: memory
-description: command.Run and its result contract — the Deps seams (Fetcher/Repo/Writer/Now/Colors/Width/Live/LastSync), the in-scope check and ErrUnported, the Result fields (Lines/Notices/Warnings/TotalCost/TotalTokens/CostByItem), and the per-poll LiveOptions watch inputs
+description: command.Run and its Result contract, the dependency seams for fetch and metrics I/O, per-tool fetch arguments, watch rendering and cache bypass, and the request scope checks.
 ---
 # Run and Result
 
@@ -26,15 +26,19 @@ description: command.Run and its result contract — the Deps seams (Fetcher/Rep
 ### Requirement: Deps declares the seams
 `command.Deps` (`run.go`) is Run's external input set:
 
-- `Source Fetcher` — the live seam: `Fetch(ctx, fact.Tool, period, extraArgs, fresh)` and `FetchAll(...)`; `*ccusage.Source` satisfies it, asserted at the cmd/tu assignment ([ccusage-adapter](/source/ccusage-adapter.md)).
-- `Repo Repo` — the metrics-clone seam: `Users() []string` and `Read(user) (tool)`; consulted only in multi mode; `metrics.Source` satisfies it ([metrics-reader](/source/metrics-reader.md)).
-- `Writer Writer` — the own-user day-file write that precedes every repo read in multi mode; `sync.Writer` satisfies it; nil means no write (tests) ([day-file-writer](/sync/day-file-writer.md)).
+- `Source Fetcher` — `Fetch(ctx, tool fact.Tool, period string, extraArgs []string, fresh bool)` and `FetchAll(ctx, period string, argsByTool map[string][]string, fresh bool)`. `*ccusage.Source` satisfies it, asserted at the cmd/tu assignment. ([ccusage-adapter](/source/ccusage-adapter.md))
+- `Repo Repo` — `Users() []string` and `Read(user string, tool fact.Tool) []fact.Record`, consulted in multi mode. `metrics.Source` satisfies it. ([metrics-reader](/source/metrics-reader.md))
+- `Writer Writer` — the day-file write between the live fetch and the final own-user repo read. `sync.Writer` satisfies it. A nil writer skips writes. ([day-file-writer](/sync/day-file-writer.md))
 - `Now func() time.Time` — `time.Now` at the edge, fixed in tests.
 - `Colors ansi.Colors`, `Width int` — the stdout TTY width probed at the edge (80 when piped), per-poll under watch ([ansi](/render/ansi.md)).
+- `BypassCache bool` — watch sets it for each poll to skip the fetch-cache lookup while applying the normal stored-day cutoff.
 - `Live *LiveOptions` — nil for one-shot runs; set per poll under watch (below).
 - `LastSync func() string` — the leaderboard footer's staleness text, a closure evaluated only on the lb path so no other command reads `.last-sync`; nil reads as `"never"`.
 
-(xivf) (2gbb) (4pze)
+(xivf) (2gbb) (4pze) (0gma)
+
+### Requirement: Cache bypass and full rescan
+`fetchLive` passes `req.Flags.Fresh || deps.BypassCache` as the fetcher's cache bypass. `gatherOwn` uses `req.Flags.Fresh` to omit the stored-day cutoff, so explicit `--fresh` or `-f` requests a full rescan for both one-shot data commands and watch polls. ([multi-mode](/command/multi-mode.md), [cache](/source/cache.md))
 
 ### Requirement: Result carries everything the edge writes
 `command.Result` carries `Lines []string` (stdout, one per line, no trailing newline per element), `Notices []string` (the guard lines — the edge writes them BEFORE the warnings), `Warnings []*source.Error` (written via `source.WriteWarnings`, [errors-and-warnings](/source/errors-and-warnings.md)), and the watch stats: `TotalCost float64` / `TotalTokens int64` (sums over the rendered rows) and `CostByItem map[string]float64` — keyed `{Name}` on the snapshot, `{Name}:{label}` plus `total:{label}` on history, and the user or `user/machine` on the leaderboards, valued in the display metric (cost, or tokens under `-t`) like every other display path, while `TotalCost` stays dollar-valued for the watch session stats ([bars-and-deltas](/view/bars-and-deltas.md), [loop-and-terminal](/watch/loop-and-terminal.md)). Totals sum the UNTRUNCATED data — a watch row budget only limits what renders. (4pze)
@@ -46,6 +50,12 @@ description: command.Run and its result contract — the Deps seams (Fetcher/Rep
 `command.ErrUnported` marks a recognized-but-unported request; cmd/tu maps it to the placeholder line on stderr with exit 1 and empty stdout. The only remaining trigger is `--skip-brew-update` on a data command (the flag is silently accepted on `tu update` itself). `Run` returns it without fetching and without the guard notices. (3am6) (4pze)
 
 ## Design Decisions
+
+### Polling bypasses the cache through dependencies
+**Decision**: put the poll's cache bypass on `Deps` and use the parsed `Flags.Fresh` to request full history.
+**Why**: both paths need live data, and watch frequently polls a small window. The request retains the user's explicit choice about the history scan.
+**Rejected**: setting `Flags.Fresh` on every poll, which would force repeated full-history rescans.
+*Introduced by*: 261205-0gma-incremental-ccusage-fetch-since
 
 ### A Repo interface beside Fetcher, not a second Fetcher
 **Decision**: `command` consumes the metrics clone through `Repo{Users, Read}`; `metrics.Source` implements it, asserted at the cmd/tu assignment.

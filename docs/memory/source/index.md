@@ -11,8 +11,8 @@ description: "Data-source adapters: the ccusage exec adapter, ccusage JSON shape
 
 | File | Description |
 |------|-------------|
-| [cache](cache.md) | The on-disk fetch cache — cache.Key over tool+period+args hashed into {tool}-{period}-{sha256[:16]}.json, a verified version-1 envelope, the 60-second TTL checked by file mtime, the $HOME/.tu/cache location under the state dir, and the --fresh bypass semantics. |
-| [ccusage-adapter](ccusage-adapter.md) | The ccusage source adapter — vendor-first binary resolution beside the running executable, the per-tool invocations map and argv composition, context-deadline exec with temp-file capture, Fetch/FetchAll with cache integration and identity stamping, and the command.Fetcher edge assertion. |
-| [ccusage-json-shapes](ccusage-json-shapes.md) | The ccusage v20 per-agent daily JSON shapes Parse accepts — the {"daily":[...]} document, the ignored totals object, the codex costUSD/models{} outlier, the empty-agent daily: [] / -0.0 form, field fallbacks and coercion, and label normalization. |
+| [cache](cache.md) | The on-disk fetch cache under $HOME/.tu/cache, with argument-bearing keys, verified envelopes, a 60-second TTL, atomic publication and sibling pruning, and cache-bypass semantics. |
+| [ccusage-adapter](ccusage-adapter.md) | The ccusage adapter covers vendor-first binary resolution, per-tool arguments, telemetry-disabled exec, concurrent daily fetches, cache integration, and record identity stamping. |
+| [ccusage-json-shapes](ccusage-json-shapes.md) | Per-agent daily JSON shapes in the vendored ccusage release, including empty daily arrays, Codex field fallbacks, numeric coercion, and label normalization. |
 | [errors-and-warnings](errors-and-warnings.md) | Typed per-source errors for tu's data sources — source.Error kinds (exec/timeout/parse), the byte-exact stderr warning line, WriteWarnings as the sole edge writer, and the fetch-contract constants PeriodDaily and DefaultTimeout. |
 | [metrics-reader](metrics-reader.md) | The read-only metrics-repo reader — metrics.Source walking {user}/{year}/{machine}/{tool}-{date}.jsonl, the shared DayFile encoding (label plus six totals), the Name/Path helpers, user enumeration, and the absent-data-is-never-an-error rule. |

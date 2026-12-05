@@ -2,10 +2,9 @@
 // harness (plan rows P3a/P4 in fab/plans/sahil/26-09-15-go-port.md). Built as
 // bin/harness/ccusage, it impersonates the real binary: configured only by
 // environment variables (its argv belongs to tu), it replays recorded fixture
-// bytes for an exact (source, period, args) key, exiting with the recorded
-// code. A request with no fixture is deliberately loud (exit 2) because a Go
-// port sending ccusage an argv the TypeScript binary never sent is itself a
-// divergence the harness must surface.
+// bytes for an exact (source, period, args) key, with a daily cutoff applied
+// to the base fixture when present. A miss exits 2 so the harness surfaces
+// unexpected invocations.
 package main
 
 import (
@@ -53,7 +52,13 @@ func run(args []string, env func(string) string, stdout, stderr io.Writer) int {
 	}
 
 	if len(args) >= 2 {
-		if hit, ok := corpus.Lookup(args[0], args[1], args[2:]); ok {
+		hit, ok, err := corpus.Replay(args[0], args[1], args[2:])
+		if err != nil {
+			harness.LogCall("ccusage", args, hit.Matched)
+			fmt.Fprintf(stderr, "fakeccusage: %v\n", err)
+			return 2
+		}
+		if ok {
 			harness.LogCall("ccusage", args, hit.Matched)
 			_, _ = stdout.Write(hit.Stdout)
 			_, _ = stderr.Write(hit.Stderr)

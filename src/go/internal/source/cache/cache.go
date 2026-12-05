@@ -1,6 +1,5 @@
-// Package cache is the on-disk JSON cache behind source fetches: one file
-// per (tool, period, args) key, named by a truncated sha256 of the key, with
-// a 60-second TTL checked via file mtime.
+// Package cache is the on-disk JSON cache behind source fetches. A file is
+// keyed by tool, period and args, and expires after 60 seconds by file mtime.
 package cache
 
 import (
@@ -40,7 +39,20 @@ type Key struct {
 // is a courtesy for `ls ~/.tu/cache`.
 func (k Key) Filename() string {
 	sum := sha256.Sum256([]byte(k.Tool + "\x00" + k.Period + "\x00" + strings.Join(k.Args, "\x00")))
-	return k.Tool + "-" + k.Period + "-" + hex.EncodeToString(sum[:])[:hashLen] + ".json"
+	return k.filenamePrefix() + hex.EncodeToString(sum[:])[:hashLen] + ".json"
+}
+
+func (k Key) filenamePrefix() string {
+	return k.Tool + "-" + k.Period + "-"
+}
+
+func (k Key) matchesFilename(name string) bool {
+	hash, ok := strings.CutPrefix(name, k.filenamePrefix())
+	if !ok {
+		return false
+	}
+	hash, ok = strings.CutSuffix(hash, ".json")
+	return ok && len(hash) == hashLen && strings.TrimLeft(hash, "0123456789abcdef") == ""
 }
 
 // Store is a cache rooted at Dir. TTL zero means the package TTL; Now nil
@@ -127,5 +139,37 @@ func (s *Store) Put(k Key, recs []fact.Record) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(s.Dir, k.Filename()), raw, 0o644)
+	name := k.Filename()
+	// Snapshot siblings before writing so simultaneous puts for new keys
+	// do not remove one another. A subsequent put can prune both.
+	siblings, _ := os.ReadDir(s.Dir)
+	if err := replaceEnvelope(s.Dir, name, raw); err != nil {
+		return err
+	}
+	for _, entry := range siblings {
+		other := entry.Name()
+		if !entry.IsDir() && other != name && k.matchesFilename(other) {
+			_ = os.Remove(filepath.Join(s.Dir, other))
+		}
+	}
+	return nil
+}
+
+// replaceEnvelope publishes a complete write with a same-directory rename.
+// The temporary name stays outside the pattern used to prune cache keys.
+func replaceEnvelope(dir, name string, raw []byte) error {
+	file, err := os.CreateTemp(dir, ".tu-cache-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, writeErr := file.Write(raw)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(file.Name(), filepath.Join(dir, name))
 }

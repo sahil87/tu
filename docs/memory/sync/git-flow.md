@@ -9,7 +9,7 @@ description: The git driver and round trip behind tu sync — sync.Exec (PATH-re
 
 ## Overview
 
-`src/go/internal/sync/git.go` and `flow.go` own the git round trip behind `tu sync`: `sync.Exec` drives the real `git` found on PATH, and `sync.SyncMetrics` runs the add/commit/pull/push round trip against the metrics-repo clone with interrupted-rebase recovery. `state.go` holds the commit message and the `.last-sync` staleness helpers. The write side is [day-file-writer](/sync/day-file-writer.md); the dry-run preview that skips this round trip is [dry-run-report](/sync/dry-run-report.md).
+`sync.Exec` drives git on PATH, and `sync.SyncMetrics` runs the add/commit/pull/push round trip against the metrics-repo clone with interrupted-rebase recovery. In live `FullSync`, this follows the per-tool cutoff fetch and day-file writes. `state.go` holds the commit message and `.last-sync` helpers. See [the shared sync fetch and dry-run preview](/sync/dry-run-report.md) and [the day-file writer](/sync/day-file-writer.md).
 
 ## Requirements
 

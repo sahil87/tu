@@ -15,15 +15,14 @@ import (
 	"time"
 )
 
-// PlaceholderVersion is the ccusage version the placeholder shapes were
-// derived from (the version live-probed on dev-ws-sahil02 on 2026-09-16).
-const PlaceholderVersion = "20.0.19"
+// PlaceholderVersion is the vendored ccusage version the corpus represents.
+const PlaceholderVersion = "20.1.2"
 
 // PlaceholderDerivedFrom records where the placeholder schemas come from. Real
 // captures carry the capturing user's spend and are never committed (they stay
 // under a gitignored alias directory), so the committed corpus is placeholder-
 // only and this string is provenance, not a path into the repository.
-const PlaceholderDerivedFrom = "live ccusage 20.0.19 `<agent> daily --json` output on dev-ws-sahil02, 2026-09-16 (real captures are local-only, never committed)"
+const PlaceholderDerivedFrom = "live ccusage 20.0.19 `<agent> daily --json` output on dev-ws-sahil02, 2026-09-16; shapes verified against ccusage " + PlaceholderVersion + " (real captures are local-only, never committed)"
 
 // PlaceholderDates are the fixed synthetic days: obviously fake, and sorting
 // before any real 2026-08+ data.

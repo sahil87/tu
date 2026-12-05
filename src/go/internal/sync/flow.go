@@ -9,7 +9,9 @@ import (
 
 	"github.com/sahil87/tu/internal/config"
 	"github.com/sahil87/tu/internal/fact"
+	"github.com/sahil87/tu/internal/query"
 	"github.com/sahil87/tu/internal/source"
+	"github.com/sahil87/tu/internal/source/metrics"
 )
 
 // Git argv the round trip issues beyond the user-dir-dependent ones (the TS
@@ -85,7 +87,7 @@ func exists(path string) bool {
 // Fetcher is the live-fetch seam: *ccusage.Source satisfies it (asserted at
 // the edge). sync never imports the adapter (target architecture).
 type Fetcher interface {
-	FetchAll(ctx context.Context, period string, extraArgs []string, fresh bool) ([]fact.Record, []*source.Error)
+	FetchAll(ctx context.Context, period string, argsByTool map[string][]string, fresh bool) ([]fact.Record, []*source.Error)
 }
 
 // Inputs is everything FullSync needs: the post-guard Config (MetricsDir,
@@ -112,9 +114,8 @@ type Outcome struct {
 	Lines    []string
 }
 
-// FullSync is the TS fullSync — one function, one decision path for both
-// modes (the TS overload). Both modes: FetchAll(PeriodDaily, nil,
-// fresh=false) — the cached daily fetch the TS fetchHistory makes — then,
+// FullSync fetches daily records using each tool's stored cutoff and cache,
+// then applies the same write decisions in both live and dry-run mode:
 // per fact.Tools in registry order, Write(MetricsDir, User, Machine, tool,
 // recs, dryRun) on the records grouped by Tool. Dry-run additionally
 // collects the decisions into Report and computes the git half read-only:
@@ -125,7 +126,15 @@ type Outcome struct {
 // after the writes SyncMetrics runs and on ok TouchLastSync(StateDir, Now).
 // A Write or touch error is returned as error (the TS throws).
 func FullSync(ctx context.Context, in Inputs, dryRun bool) (Outcome, error) {
-	recs, warnings := in.Source.FetchAll(ctx, source.PeriodDaily, nil, false)
+	repo := metrics.Source{Dir: in.Config.MetricsDir}
+	argsByTool := make(map[string][]string, len(fact.Tools))
+	for _, tool := range fact.Tools {
+		cutoff := query.StoredDayCutoff(repo.Read(in.Config.User, tool), tool.Key, in.Config.Machine, in.Now)
+		if cutoff != "" {
+			argsByTool[tool.Key] = source.SinceArgs(cutoff)
+		}
+	}
+	recs, warnings := in.Source.FetchAll(ctx, source.PeriodDaily, argsByTool, false)
 	byTool := make(map[string][]fact.Record)
 	for _, r := range recs {
 		byTool[r.Tool] = append(byTool[r.Tool], r)

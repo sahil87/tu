@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -490,12 +491,12 @@ type fakeFetcher struct {
 	recs   []fact.Record
 	errs   []*source.Error
 	period string
-	args   []string
+	args   map[string][]string
 	fresh  bool
 }
 
-func (f *fakeFetcher) FetchAll(_ context.Context, period string, extraArgs []string, fresh bool) ([]fact.Record, []*source.Error) {
-	f.period, f.args, f.fresh = period, extraArgs, fresh
+func (f *fakeFetcher) FetchAll(_ context.Context, period string, argsByTool map[string][]string, fresh bool) ([]fact.Record, []*source.Error) {
+	f.period, f.args, f.fresh = period, argsByTool, fresh
 	return f.recs, f.errs
 }
 
@@ -562,8 +563,9 @@ func TestFullSyncDryRun(t *testing.T) {
 	if len(out.Lines) != 0 {
 		t.Errorf("Lines = %v, want none in dry-run", out.Lines)
 	}
-	if fetcher.period != source.PeriodDaily || fetcher.args != nil || fetcher.fresh {
-		t.Errorf("FetchAll got (%q, %v, %v), want (daily, nil, false)", fetcher.period, fetcher.args, fetcher.fresh)
+	wantArgs := map[string][]string{"cc": {"--since", "20260105"}}
+	if fetcher.period != source.PeriodDaily || !reflect.DeepEqual(fetcher.args, wantArgs) || fetcher.fresh {
+		t.Errorf("FetchAll got (%q, %v, %v), want (daily, %v, false)", fetcher.period, fetcher.args, fetcher.fresh, wantArgs)
 	}
 
 	r := out.Report

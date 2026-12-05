@@ -12,6 +12,6 @@ description: "Metrics-repo sync: the never-shrink day-file writer, the git add/c
 | File | Description |
 |------|-------------|
 | [day-file-writer](day-file-writer.md) | sync.Write — the never-shrink-guarded day-file writer: one Decision per record in live and dry-run mode, the shrinkState guard and its Number() coercion table, and the shared metrics.DayFile JSON encoding written under {dir}/{user}/{year}/{machine}/{tool}-{date}.jsonl |
-| [dry-run-report](dry-run-report.md) | sync.FullSync and sync.Report.Format — one decision path for live and dry-run sync (fetch → per-tool Write → git half), the Report/ToolReport preview shape, WouldCommit, and the exact stdout byte rules of Report.Format |
+| [dry-run-report](dry-run-report.md) | Live and dry-run FullSync, per-tool cutoff fetches, fetched-day write decisions, the git preview, and Report.Format's stdout contract. |
 | [git-flow](git-flow.md) | The git driver and round trip behind tu sync — sync.Exec (PATH-resolved git, maxBuffer-capped captures, Node-style error text), SyncMetrics' add/commit/pull/push order with rebase-abort recovery, CommitMessage, and TouchLastSync/Stale with the 3-hour auto-sync TTL |
 | [repair](repair.md) | sync.Repair and cmd/turepair — the one-time repair that restores shrunk day-files to their historical maximum from the metrics repo's git history, its report byte rules, and the ASCII ICU-root comparator in localecmp.go that orders the report |

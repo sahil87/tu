@@ -34,7 +34,7 @@ func Parse(raw []byte, tool fact.Tool) ([]fact.Record, *source.Error) {
 	records := make([]fact.Record, 0, len(entries))
 	for _, entry := range entries {
 		records = append(records, fact.Record{
-			Date: normalizeLabel(labelOf(entry, invocations[tool.Key].labelKey)),
+			Date: NormalizeLabel(labelOf(entry, invocations[tool.Key].labelKey)),
 			Tool: tool.Key,
 			Totals: fact.Totals{
 				TotalCost:           number(entry, "totalCost", "costUSD"),
@@ -98,11 +98,11 @@ var (
 	monthlyLabelRe = regexp.MustCompile(`^(\w{3})\s+(\d{4})$`)
 )
 
-// normalizeLabel converts the defensive human-readable forms ("Feb 14, 2026",
+// NormalizeLabel converts the defensive human-readable forms ("Feb 14, 2026",
 // "Feb 2026") to ISO ("2026-02-14", "2026-02"). ISO labels and anything
 // unrecognized pass through unchanged; an unknown 3-letter month maps to
 // "00"; the day is zero-padded.
-func normalizeLabel(label string) string {
+func NormalizeLabel(label string) string {
 	if m := dailyLabelRe.FindStringSubmatch(label); m != nil {
 		day := m[2]
 		if len(day) == 1 {

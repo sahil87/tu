@@ -1,10 +1,14 @@
 package cache
 
 import (
+	"errors"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -32,6 +36,101 @@ func TestPutGetRoundTrip(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, testRecords) {
 		t.Errorf("round-trip = %+v, want %+v", got, testRecords)
+	}
+}
+
+func TestPutPrunesSupersededArgs(t *testing.T) {
+	s := &Store{Dir: t.TempDir()}
+	old := Key{Tool: "cc", Period: "daily", Args: []string{"--since", "20260105"}}
+	newer := Key{Tool: "cc", Period: "daily", Args: []string{"--since", "20260106"}}
+	otherTool := Key{Tool: "codex", Period: "daily"}
+	otherPeriod := Key{Tool: "cc", Period: "monthly"}
+	otherPrefix := Key{Tool: "cc", Period: "daily-extra"}
+	preserved := []string{"cc-daily-preserved-backup.json", "cc-daily-0123456789ABCDEF.json"}
+	for _, name := range preserved {
+		if err := os.WriteFile(filepath.Join(s.Dir, name), []byte("keep"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, key := range []Key{old, otherTool, otherPeriod, otherPrefix, newer} {
+		if err := s.Put(key, testRecords); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(s.Dir, old.Filename())); !os.IsNotExist(err) {
+		t.Errorf("superseded cache file still exists: %v", err)
+	}
+	for _, key := range []Key{newer, otherTool, otherPeriod, otherPrefix} {
+		if _, ok := s.Get(key); !ok {
+			t.Errorf("%s cache entry was pruned", key.Filename())
+		}
+	}
+	for _, name := range preserved {
+		got, err := os.ReadFile(filepath.Join(s.Dir, name))
+		if err != nil || string(got) != "keep" {
+			t.Errorf("%s after pruning = %q, %v, want original contents", name, got, err)
+		}
+	}
+}
+
+func TestFailedPutKeepsPriorArgs(t *testing.T) {
+	s := &Store{Dir: t.TempDir()}
+	prior := Key{Tool: "cc", Period: "daily"}
+	next := Key{Tool: "cc", Period: "daily", Args: []string{"--since", "20260106"}}
+	if err := s.Put(prior, testRecords); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(s.Dir, next.Filename()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(next, testRecords); err == nil {
+		t.Fatal("Put succeeded with a directory in the way")
+	}
+	if _, ok := s.Get(prior); !ok {
+		t.Error("a failed Put pruned the prior cache entry")
+	}
+}
+
+func TestFailedRefreshPreservesExistingKey(t *testing.T) {
+	const childEnv = "TU_TEST_CACHE_LIMIT_DIR"
+	key := Key{Tool: "cc", Period: "daily"}
+	if dir := os.Getenv(childEnv); dir != "" {
+		// This process alone gets the limit. Writing another envelope must
+		// fail after opening the destination and writing some of its bytes.
+		signal.Ignore(syscall.SIGXFSZ)
+		var limit syscall.Rlimit
+		if err := syscall.Getrlimit(syscall.RLIMIT_FSIZE, &limit); err != nil {
+			t.Fatal(err)
+		}
+		limit.Cur = 96
+		if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &limit); err != nil {
+			t.Fatal(err)
+		}
+		if err := (&Store{Dir: dir}).Put(key, testRecords[:1]); !errors.Is(err, syscall.EFBIG) {
+			t.Fatalf("Put returned %v, want file-size limit failure", err)
+		}
+		return
+	}
+
+	s := &Store{Dir: t.TempDir()}
+	if err := s.Put(key, testRecords); err != nil {
+		t.Fatal(err)
+	}
+	child := exec.Command(os.Args[0], "-test.run=^TestFailedRefreshPreservesExistingKey$")
+	child.Env = append(os.Environ(), childEnv+"="+s.Dir)
+	if out, err := child.CombinedOutput(); err != nil {
+		t.Fatalf("limited refresh failed: %v\n%s", err, out)
+	}
+	got, ok := s.Get(key)
+	if !ok || !reflect.DeepEqual(got, testRecords) {
+		t.Errorf("Get after failed refresh = %v, %t, want prior records", got, ok)
+	}
+	entries, err := os.ReadDir(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != key.Filename() {
+		t.Errorf("cache files after failed refresh = %v, want only %s", entries, key.Filename())
 	}
 }
 

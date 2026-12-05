@@ -57,27 +57,30 @@ type Matrix struct {
 
 // CaseGroup is one matrix entry. Args is the tu argv (an empty array is
 // valid; a missing key is not). Conf/Env/IO/TZ list the axis values to cross;
-// nil means the base value only.
+// nil means the base value only. SeedOverlay names an optional directory
+// whose files are staged over the default metrics repo.
 type CaseGroup struct {
-	ID   string   `json:"id"`
-	Args []string `json:"args"`
-	Conf []string `json:"conf,omitempty"`
-	Env  []string `json:"env,omitempty"`
-	IO   []string `json:"io,omitempty"`
-	TZ   []string `json:"tz,omitempty"`
+	ID          string   `json:"id"`
+	Args        []string `json:"args"`
+	Conf        []string `json:"conf,omitempty"`
+	Env         []string `json:"env,omitempty"`
+	IO          []string `json:"io,omitempty"`
+	TZ          []string `json:"tz,omitempty"`
+	SeedOverlay string   `json:"seed_overlay,omitempty"`
 }
 
 // Case is one expanded matrix cell: a group crossed with concrete axis
 // values. ID is "<group>/<conf>/<env>/<io>/<tz>" — every axis always appears,
 // so IDs stay stable when a group later gains an axis.
 type Case struct {
-	ID    string
-	Group string
-	Args  []string
-	Conf  string
-	Env   string
-	IO    string
-	TZ    string
+	ID          string
+	Group       string
+	Args        []string
+	Conf        string
+	Env         string
+	IO          string
+	TZ          string
+	SeedOverlay string
 }
 
 var axisValues = map[string][]string{
@@ -133,6 +136,11 @@ func (m *Matrix) validate() error {
 		if g.Args == nil {
 			return fmt.Errorf("case %q: missing args", g.ID)
 		}
+		if g.SeedOverlay != "" {
+			if err := pathComponent("seed_overlay", g.SeedOverlay); err != nil {
+				return fmt.Errorf("case %q: %s", g.ID, strings.TrimPrefix(err.Error(), "tudiff: "))
+			}
+		}
 		axes := []struct {
 			name  string
 			value []string
@@ -182,13 +190,14 @@ func Expand(m *Matrix) []Case {
 				for _, io := range orBase(g.IO, IOPipe) {
 					for _, tz := range orBase(g.TZ, TZFixed) {
 						out = append(out, Case{
-							ID:    g.ID + "/" + conf + "/" + env + "/" + io + "/" + tz,
-							Group: g.ID,
-							Args:  g.Args,
-							Conf:  conf,
-							Env:   env,
-							IO:    io,
-							TZ:    tz,
+							ID:          g.ID + "/" + conf + "/" + env + "/" + io + "/" + tz,
+							Group:       g.ID,
+							Args:        g.Args,
+							Conf:        conf,
+							Env:         env,
+							IO:          io,
+							TZ:          tz,
+							SeedOverlay: g.SeedOverlay,
 						})
 					}
 				}

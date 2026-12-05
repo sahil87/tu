@@ -62,7 +62,7 @@ const notImplementedMsg = "tu: not implemented (Go port in progress)"
 // Interface satisfaction at the edge, where the adapters are assigned:
 // *ccusage.Source is the live Fetcher for both command and sync,
 // metrics.Source the metrics-repo Repo, and sync.Writer the own-user
-// day-file writer command applies before every multi-mode repo read.
+// day-file writer command applies before reading back the merged history.
 var (
 	_ command.Fetcher    = (*ccusage.Source)(nil)
 	_ command.Repo       = metrics.Source{}
@@ -190,17 +190,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	// reserved-user guard and before the normalize notices — the edge prints
 	// it before command.Run, and Run's notices only reach stderr after Run
 	// returns, so the byte order matches. Single mode stays silent (no line,
-	// no git call). The sync's fetch warms the shared cache, so Run's own
-	// fetch makes no new ccusage calls (six total for `tu --sync` on a cold
-	// cache, not twelve).
+	// no git call). The immediate display can reuse the sync's coverage even
+	// if today's writes advanced a tool's cutoff.
 	if req.Flags.Sync && cfg.Mode == config.Multi {
 		fmt.Fprint(stderr, "syncing metrics... ")
 		ctx, cancel := syncCtx()
+		fetched := syncFetch{display: syncDisplaySource{live: src}}
 		out, err := metricsync.FullSync(ctx, metricsync.Inputs{
 			Config:   cfg,
 			StateDir: config.StateDir(paths.Home),
 			Now:      now(),
-			Source:   src,
+			Source:   &fetched,
 			Git:      metricsync.Exec{},
 		}, false)
 		cancel()
@@ -215,6 +215,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "synced.")
 		} else {
 			fmt.Fprintln(stderr, "sync failed — using local data.")
+		}
+		if !req.Flags.Fresh && !req.Flags.Watch {
+			deps.Source = fetched.display
 		}
 	}
 
@@ -286,9 +289,8 @@ func runWatchBranch(req command.Request, cfg config.Config, deps command.Deps, s
 			prev = map[string]float64{}
 		}
 		d.Live = &command.LiveOptions{Prev: prev, Compact: f.Compact, MaxRows: f.MaxRows}
-		reqFresh := req
-		reqFresh.Flags.Fresh = true // the TS action(true, …): every poll bypasses the 60 s cache
-		res, err := command.Run(ctx, reqFresh, cfg, d)
+		d.BypassCache = true
+		res, err := command.Run(ctx, req, cfg, d)
 		if err != nil {
 			return nil, watch.Stats{}, err
 		}

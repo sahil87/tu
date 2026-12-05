@@ -21,7 +21,7 @@ Each release carries four archives `tu-go-<os>-<arch>.tar.gz` for `darwin arm64`
 - **THEN** they are exactly `tu`, `tu.default.conf`, `vendor/ccusage/bin/ccusage`; any deviation fails `scripts/package-go.sh` with the member-contract error on stderr
 
 ### Requirement: `CCUSAGE_VERSION` is the sole ccusage pin
-The repo-root file `CCUSAGE_VERSION` holds the bare ccusage version on one newline-terminated line (`20.0.19`). `scripts/package-go.sh` reads it **first, before any network fetch**. Bumping ccusage means editing `CCUSAGE_VERSION` and nothing else (0118, 6wpm).
+The repo-root file `CCUSAGE_VERSION` pins vendored ccusage to `20.1.2` on one newline-terminated line. `scripts/package-go.sh` reads the pin before any network fetch. The generated placeholder corpus represents the same release. ([placeholder-corpus](/harness/placeholder-corpus.md)) (0118) (6wpm) (0gma)
 
 ### Requirement: ccusage fetch from the npm registry
 For each platform the script maps Go arch to npm arch — `amd64`→`x64`, `arm64` unchanged, os unchanged — and fetches `https://registry.npmjs.org/@ccusage/ccusage-<npm_os>-<npm_arch>/-/ccusage-<npm_os>-<npm_arch>-<CCUSAGE_VERSION>.tgz` with `curl -fsSL` into `dist/ccusage-tarballs/`, skipping a tarball that is already cached there. A non-2xx response removes the partial file and fails the script with `error: failed to fetch <url>` on stderr. Exactly `package/bin/ccusage` is extracted from the tarball into the staging tree. No node/npm is involved in the fetch — `curl` only (0118).
@@ -38,6 +38,8 @@ For each platform the script maps Go arch to npm arch — `amd64`→`x64`, `arm6
 - **GIVEN** the four archives built on linux/amd64 at a tagged checkout `v0.12.3`
 - **WHEN** the smoke test runs
 - **THEN** `tu-go-linux-amd64.tar.gz` is extracted, `./tu --version` prints `tu version v0.12.3` byte-for-byte, the vendored ccusage runs, and the temp dir is removed
+
+The packaging smoke test invokes the extracted ccusage binary's `--version` directly with the shell's inherited environment. tu's runtime and `tudiff capture` apply their child telemetry override in their own exec paths. ([ccusage-adapter](/source/ccusage-adapter.md), [fixture-corpus](/harness/fixture-corpus.md))
 
 ### Requirement: The generated formula
 `.github/formula-template.rb` is a Homebrew formula template (class `Tu`, desc `AI coding assistant cost tracking CLI`, homepage `https://github.com/sahil87/tu`, license MIT, `VERSION_PLACEHOLDER` and four `SHA_*` placeholders) with `on_macos`/`on_linux` × `on_arm`/`on_intel` blocks whose URLs are `https://github.com/sahil87/tu/releases/download/v#{version}/tu-go-<os>-<arch>.tar.gz`. `scripts/go-formula.sh [tag]` (wrapped by `just go-formula tag=""`) defaults the tag to `git describe --tags --abbrev=0 HEAD` (erroring `ERROR: No tag found. Pass a tag or ensure HEAD is tagged.` when there is none), requires the four archives (`ERROR: Missing dist/tu-go-<platform>.tar.gz — run 'just go-package' first.`), substitutes the version (tag without `v`) and the four sha256s, writes `dist/tu.rb`, and prints `Generated dist/tu.rb (v<version>)`. The formula installs with `libexec.install "tu", "vendor", "tu.default.conf"` + `bin.install_symlink libexec/"tu"`, carries **no `depends_on`** (the point of the port), and its `test do` block asserts `tu --version` matches the version. The generated formula is written to `dist/`, `cat`'d into the release workflow log, and copied over the tap's `Formula/tu.rb` by the release job's last step (0118, jmh4).

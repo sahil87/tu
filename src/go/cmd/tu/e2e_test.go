@@ -1003,6 +1003,44 @@ func TestE2ESyncDryRun(t *testing.T) {
 	}
 }
 
+func TestE2ESyncDryRunReportsFetchedDays(t *testing.T) {
+	home := stageVariant(t, "multi")
+	t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
+	assertRun(t, []string{"sync"}, 0, "Synced to ~/.tu/metrics_repo\n", "")
+	log := filepath.Join(t.TempDir(), "calls.jsonl")
+	t.Setenv("TUDIFF_CALL_LOG", log)
+	oldDay := filepath.Join(home, ".tu", "metrics_repo", "harness-user", "2026", "harness-machine", "cc-2026-01-05.jsonl")
+	before, err := os.ReadFile(oldDay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"sync", "--dry-run"}, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+		t.Fatalf("dry run exit = %d, stderr = %s", code, &stderr)
+	}
+	if report := stdout.String(); strings.Contains(report, "2026-01-05") ||
+		!strings.Contains(report, "2026-01-06") || !strings.Contains(report, "2026-01-07") {
+		t.Errorf("report did not cover only the fetched days:\n%s", report)
+	}
+	calls := loggedCalls(t, log, "ccusage")
+	if len(calls) != 6 {
+		t.Errorf("dry run made %d ccusage calls, want 6", len(calls))
+	}
+	for _, call := range calls {
+		if len(call) != 5 || !reflect.DeepEqual(call[1:], []string{"daily", "--json", "--since", "20260106"}) {
+			t.Errorf("dry run ccusage argv = %v, want the recent window", call)
+		}
+	}
+	after, err := os.ReadFile(oldDay)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Errorf("dry run changed the older stored day: %v", err)
+	}
+	dir := filepath.Join(home, ".tu", "metrics_repo")
+	if calls := gitCalls(t, log); !reflect.DeepEqual(calls, [][]string{{"-C", dir, "status", "--porcelain", "harness-user/"}}) {
+		t.Errorf("dry run git calls = %v, want only status", calls)
+	}
+}
+
 // R10: a live `tu sync` on each multi variant: the Synced line on stdout, the
 // add/status/pull/push argv sequence (no commit — the fake git's status is
 // clean), six ccusage calls, and the written tree. `sync --json` ignores the
@@ -1157,19 +1195,17 @@ func TestE2ESyncCloneMarker(t *testing.T) {
 	}
 }
 
-// R9: `cc --sync` on a multi home syncs first (stderr exactly the two-part
-// line), then renders the same bytes as `cc` without the flag; the run's own
-// fetch hits the cache the sync warmed, so the log holds exactly SIX ccusage
-// calls plus the four git calls, and the tree + .last-sync are written.
+// The display reuses the preceding sync fetch even when the cutoff advances.
 func TestE2ESyncFlagMulti(t *testing.T) {
 	home := stageVariant(t, "multi")
+	t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
 	log := filepath.Join(t.TempDir(), "calls.jsonl")
 	t.Setenv("TUDIFF_CALL_LOG", log)
-	assertRun(t, []string{"cc", "--sync"}, 0,
+	assertRun(t, []string{"--sync"}, 0,
 		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
 		"syncing metrics... synced.\n")
 	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-		t.Errorf("ccusage calls = %v, want six (the second fetch hits the cache)", calls)
+		t.Errorf("ccusage calls = %v, want only the six sync fetches", calls)
 	}
 	dir := filepath.Join(home, ".tu", "metrics_repo")
 	want := [][]string{
@@ -1182,6 +1218,44 @@ func TestE2ESyncFlagMulti(t *testing.T) {
 		t.Errorf("git calls = %v, want %v", calls, want)
 	}
 	assertSyncedTree(t, home)
+}
+
+func TestE2ESyncFlagReplaysFetchWarnings(t *testing.T) {
+	stageVariant(t, "multi")
+	t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
+	dir := filepath.Join(t.TempDir(), harness.PlaceholderAlias)
+	if err := harness.WritePlaceholders(dir, []string{"claude", "opencode", "gemini", "copilot", "kimi"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TUDIFF_FIXTURES", dir)
+	log := filepath.Join(t.TempDir(), "calls.jsonl")
+	t.Setenv("TUDIFF_CALL_LOG", log)
+	binary, err := exec.LookPath("ccusage")
+	if err != nil {
+		t.Fatal(err)
+	}
+	warning := "warning: Codex fetch failed (Command failed: " + binary + " codex daily --json\n" +
+		"fakeccusage: no fixture for argv [codex daily --json]\n), showing zero data\n"
+	assertRun(t, []string{"--sync"}, 0,
+		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
+		"syncing metrics... "+warning+"synced.\n"+warning)
+	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
+		t.Errorf("ccusage calls = %v, want only the six sync fetches", calls)
+	}
+}
+
+func TestE2ESyncFlagFreshFetchesAgain(t *testing.T) {
+	stageVariant(t, "multi")
+	t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
+	log := filepath.Join(t.TempDir(), "calls.jsonl")
+	t.Setenv("TUDIFF_CALL_LOG", log)
+	assertRun(t, []string{"cc", "--sync", "--fresh"}, 0,
+		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
+		"syncing metrics... synced.\n")
+	calls := loggedCalls(t, log, "ccusage")
+	if want := []string{"claude", "daily", "--json"}; len(calls) != 7 || !reflect.DeepEqual(calls[6], want) {
+		t.Errorf("ccusage calls = %v, want six sync fetches and a full scan for Claude Code", calls)
+	}
 }
 
 // R9: `cc --sync` with a failing pull warns between the prefix and the
@@ -1318,6 +1392,68 @@ func TestE2EWatchSession(t *testing.T) {
 	}
 	if len(frames) != 2 || frames[0].Prev != nil || frames[1].Prev == nil {
 		t.Errorf("frames = %+v", frames)
+	}
+}
+
+func TestE2EWatchUsesStoredCutoffUnlessFresh(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		flag string
+		argv []string
+	}{
+		{"incremental", "", []string{"claude", "daily", "--json", "--since", "20260106"}},
+		{"explicit fresh", "-f", []string{"claude", "daily", "--json"}},
+		{"after sync", "--sync", []string{"claude", "daily", "--json", "--since", "20260106"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stageVariant(t, "multi")
+			t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
+			var stdout, stderr, terminal bytes.Buffer
+			if code := run([]string{"cc", "--fresh"}, &stdout, &stderr); code != 0 {
+				t.Fatalf("seed scan exit = %d, stderr = %s", code, &stderr)
+			}
+			log := filepath.Join(t.TempDir(), "calls.jsonl")
+			t.Setenv("TUDIFF_CALL_LOG", log)
+			constructed := false
+			withWatchSeams(t, &terminal, &constructed, func(ctx context.Context, o watch.Options) []string {
+				var lines []string
+				for range 2 {
+					var err error
+					lines, _, err = o.Poll(ctx, watch.Frame{Width: 100})
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+				return lines
+			})
+
+			stdout.Reset()
+			stderr.Reset()
+			args := []string{"cc", "h", "--since", "2026-01-01", "--until", "2026-01-31", "--watch"}
+			if tc.flag != "" {
+				args = append(args, tc.flag)
+			}
+			wantStderr := ""
+			if tc.flag == "--sync" {
+				wantStderr = "syncing metrics... synced.\n"
+			}
+			if code := run(args, &stdout, &stderr); code != 0 || stderr.String() != wantStderr {
+				t.Fatalf("watch exit = %d, stderr = %s", code, &stderr)
+			}
+			if !strings.Contains(stdout.String(), "2026-01-05") {
+				t.Errorf("history omitted the older stored day: %s", &stdout)
+			}
+			calls := loggedCalls(t, log, "ccusage")
+			if tc.flag == "--sync" {
+				if len(calls) != 8 {
+					t.Fatalf("ccusage calls = %v, want six sync fetches and two watch fetches", calls)
+				}
+				calls = calls[6:]
+			}
+			if !reflect.DeepEqual(calls, [][]string{tc.argv, tc.argv}) {
+				t.Errorf("watch ccusage calls = %v, want two calls with %v", calls, tc.argv)
+			}
+		})
 	}
 }
 

@@ -1,0 +1,58 @@
+id: 0gma
+name: 261205-0gma-incremental-ccusage-fetch-since
+created: 2026-12-05T03:05:59Z
+created_by: sahil-noon
+change_type: feat
+issues: []
+progress:
+    intake: done
+    apply: done
+    review: done
+    hydrate: done
+    ship: done
+    review-pr: pending
+plan:
+    generated: true
+    task_count: 10
+    acceptance_count: 25
+    acceptance_completed: 25
+confidence:
+    certain: 2
+    confident: 8
+    tentative: 0
+    unresolved: 0
+    score: 3.7
+    fuzzy: true
+    dimensions:
+        signal: 64.5
+        reversibility: 81.5
+        competence: 78.5
+        disambiguation: 70.5
+stage_metrics:
+    intake: {started_at: "2026-12-05T03:05:59Z", driver: fab-new, iterations: 1, completed_at: "2026-12-05T03:08:30Z"}
+    apply: {started_at: "2026-12-05T03:49:34Z", driver: fab-continue, iterations: 4, completed_at: "2026-12-05T03:51:17Z"}
+    review: {started_at: "2026-12-05T03:51:17Z", driver: fab-continue, iterations: 4, completed_at: "2026-12-05T03:55:33Z"}
+    hydrate: {started_at: "2026-12-05T03:55:33Z", driver: fab-continue, iterations: 1, completed_at: "2026-12-05T04:05:49Z"}
+    ship: {started_at: "2026-12-05T04:05:49Z", driver: fab-continue, iterations: 1, completed_at: "2026-12-05T05:51:38Z"}
+prs:
+    - https://github.com/sahil87/tu/pull/110
+change_type_source: explicit
+base_branch: main
+true_impact:
+    added: 1796
+    deleted: 222
+    net: 1574
+    excluding:
+        added: 1182
+        deleted: 152
+        net: 1030
+    tests:
+        added: 627
+        deleted: 45
+        net: 582
+    computed_at: "2026-12-05T05:51:38Z"
+    computed_at_stage: ship
+summary: Fetches recent ccusage days per tool in multi mode, reuses sync results for display, and pins ccusage 20.1.2 with telemetry disabled in tu and capture.
+# base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
+# true_impact: lazily created on first stage-finish that computes it (no placeholder here).
+last_updated: 2026-12-05T05:51:38Z

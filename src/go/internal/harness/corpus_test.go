@@ -21,6 +21,10 @@ const corpusRoot = "../../../../harness/fixtures"
 // It fails — never skips — when the corpus is absent, because the placeholder
 // corpus is a committed deliverable of this repository.
 func TestCorpus(t *testing.T) {
+	pin, err := os.ReadFile(filepath.Join(corpusRoot, "..", "..", "CCUSAGE_VERSION"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(corpusRoot); err != nil {
 		t.Fatalf("fixture corpus missing at %s: %v", corpusRoot, err)
 	}
@@ -42,6 +46,9 @@ func TestCorpus(t *testing.T) {
 		}
 
 		if alias == PlaceholderAlias {
+			if want := strings.TrimSpace(string(pin)); m.CcusageVersion != want {
+				t.Errorf("%s: manifest version = %q, want vendored pin %q", alias, m.CcusageVersion, want)
+			}
 			assertLedgerAgreement(t, dir, m)
 		}
 

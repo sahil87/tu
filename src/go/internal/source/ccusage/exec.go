@@ -62,7 +62,7 @@ func VendorBeside(name string) (string, bool) {
 }
 
 // run executes binary with argv (no shell), inheriting the environment and
-// cwd, capturing stdout and stderr into separate buffers with no size cap. A
+// cwd with telemetry disabled. It captures stdout and stderr separately. A
 // failed run is classified by R8: context deadline → KindTimeout; a start
 // failure → KindExec with the spawn detail; a non-zero exit or signal →
 // KindExec with the Node-shaped "Command failed" detail. stderr of a
@@ -86,6 +86,7 @@ func run(ctx context.Context, tool fact.Tool, binary string, args []string) ([]b
 	defer errFile.Close()
 
 	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Env = append(os.Environ(), "CCUSAGE_TELEMETRY_DISABLED=1")
 	cmd.Stdout = outFile
 	cmd.Stderr = errFile
 
