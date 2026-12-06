@@ -1,6 +1,6 @@
 ---
 type: memory
-description: Build & test toolchain for the Go module github.com/sahil87/tu — the justfile's go-*/harness-* recipes, the gofmt+vet lint gate, the golden -update test convention, ci.yml's go-build-and-test / tudiff lanes (both fetch-depth: 0) aggregated by the ci-gate job plus the ci-gate-ruleset helper, and the tag-anchored release.sh/release.yml pipeline; packaging and tap detail in go-release-pipeline.md
+description: "The tu Go module and direct dependencies, justfile build and harness recipes, gofmt and vet, golden tests, CI lanes and the ci-gate ruleset helper, and the tag-anchored release pipeline."
 ---
 
 # Build & Test Toolchain
@@ -14,7 +14,13 @@ The shipped `tu` binary builds from the Go module under `src/go/` (`module githu
 ## Requirements
 
 ### Requirement: The Go module
-`src/go/go.mod` declares `module github.com/sahil87/tu` with the `go 1.26.0` directive and exactly two direct dependencies — `golang.org/x/term v0.46.0` (the TTY width probe) and `golang.org/x/sys v0.48.0` (`x/sys/unix` for the watch terminal) — with a committed `src/go/go.sum`. Entry points live under `src/go/cmd/<name>/` (`cmd/tu`, `cmd/turepair`, `cmd/tudiff`, `cmd/fakeccusage`, `cmd/fakegit`) and shared code under `src/go/internal/<pkg>/`. CI pins the toolchain from this file via setup-go's `go-version-file: src/go/go.mod`, so the pinned toolchain's gofmt rules are the ones the lint gate enforces.
+`src/go/go.mod` declares `module github.com/sahil87/tu` with the `go 1.26.0` directive and three direct dependencies. `src/go/go.sum` records their checksums.
+
+- `golang.org/x/term v0.46.0` supplies the TTY width probe.
+- `golang.org/x/sys v0.48.0` supplies `x/sys/unix` for the watch terminal.
+- `github.com/sahil87/shll/src/telemetry v0.1.0` supplies the [shared telemetry sender](/toolkit/telemetry.md) for `cmd/tu` and uses only the standard library. (b8bm)
+
+Entry points live under `src/go/cmd/<name>/` (`cmd/tu`, `cmd/turepair`, `cmd/tudiff`, `cmd/fakeccusage`, `cmd/fakegit`) and shared code under `src/go/internal/<pkg>/`. CI pins the toolchain from this file via setup-go's `go-version-file: src/go/go.mod`, so the pinned toolchain's gofmt rules are the ones the lint gate enforces.
 
 ### Requirement: `just go-build` — the dev binary
 `just go-build` MUST run the private `_go-skill-guard` recipe first — `cmp -s docs/site/skill.md src/go/internal/toolkit/skill.md`; on drift it prints `error: src/go/internal/toolkit/skill.md drifted from docs/site/skill.md — run scripts/sync-skill.sh` to stderr and exits 1 **before** `go build` runs (`scripts/sync-skill.sh` is the refresh) — then build `bin/tu` from `./cmd/tu` stamped with `-ldflags "-X main.version={{go_version}}"` and `bin/turepair` from `./cmd/turepair`. `go_version` is `` `git describe --tags --always 2>/dev/null || echo dev` `` — the tag is the single version anchor and carries the `v`, so the stamp adds no prefix; on an untagged commit the stamp is the describe string (`v0.12.2-<n>-g<sha>`), and with no tags at all it is `dev`. `bin/` is gitignored; release artifacts stage under `dist/` (see [go-release-pipeline](/build/go-release-pipeline.md)).
@@ -85,10 +91,17 @@ The shipped `tu` binary builds from the Go module under `src/go/` (`module githu
 *Introduced by*: 260915-h1iv-go-scaffold (extended by 260917-0118-go-release-pipeline)
 
 ### Minimal-dependency module; CI invokes the `just` recipes
-**Decision**: the module's only direct dependencies are `golang.org/x/term` and `golang.org/x/sys` — no cobra — and the `go-build-and-test` CI lane invokes `just go-lint` / `go-build` / `go-build-all` / `go-test` rather than inlining `go` commands, with setup-go's `cache: false`.
+**Decision**: use `golang.org/x/term` and `golang.org/x/sys` for terminal I/O. The `go-build-and-test` CI lane invokes `just go-lint` / `go-build` / `go-build-all` / `go-test`, with setup-go's `cache: false`.
 **Why**: gofmt + `go vet` is the single lint definition and the justfile is the single build definition, shared by local runs and CI; `x/term` is the toolkit's standard terminal package; cobra would be a dependency with no current use.
 **Rejected**: pulling cobra — a dependency with no current consumer; inlining gofmt/vet in the workflow YAML as the sibling repos do — two definitions of lint that can drift.
 *Introduced by*: 260915-h1iv-go-scaffold
+
+### Use the toolkit's shared telemetry sender
+
+**Decision**: Link the standard-library-only telemetry module into `cmd/tu`.
+**Why**: The shared sender enforces the same privacy rules across toolkit binaries. Release build measurements attribute about 5 MB per target to linking its HTTP and TLS stack.
+**Rejected**: A local sender gives `tu` another copy of the privacy rules that can drift from the toolkit contract.
+*Introduced by*: 261206-b8bm-telemetry-ping
 
 ### Cross-compile in the PR gate, package at release time
 **Decision**: `go-build-and-test` runs `just go-build-all` on every PR (no network), while the network-dependent `just go-package` registry fetch runs only at release time and via `just go-dist`.

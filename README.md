@@ -102,6 +102,12 @@ Or set it up by hand: `tu init-conf` scaffolds `~/.config/tu/tu.conf`, edit `met
 
 For end-to-end recipes — daily snapshots, history pivots, multi-machine sync, and watch mode — see [workflows](docs/site/workflows.md).
 
+## Telemetry
+
+A released `tu` reports at most one use per UTC day and can retry an unsuccessful request on a later run at least 15 minutes after the last attempt. The report includes the tool's name and version, the machine's operating system and CPU type, how it was installed, and a random ID shared by the HexoKit tools on that machine. No usage or cost data, names, paths, commands or content are sent. The public numbers are at [telemetry.hexokit.com](https://telemetry.hexokit.com), and the payload is fixed by [the contract](https://github.com/sahil87/shll/blob/main/src/telemetry/contract-v1.md).
+
+Turn it off with `shll telemetry disable` (for every toolkit tool on the machine) or by setting `DO_NOT_TRACK=1`. Nothing is sent from a development build, when `CI` is set, for housekeeping runs that are not use (`shell-init`, `help`, `help-dump`, `update`, `--version`), or until 24 hours after a one-time notice, which the first toolkit tool to run in a terminal prints to stderr. `tu` waits at most 300 ms at exit for its ping, and its output and exit code are the same whether or not the ping went out.
+
 ## CI / branch protection
 
 `main` is gated by a required status check named **`ci-gate`**. The

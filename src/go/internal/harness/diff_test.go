@@ -32,6 +32,7 @@ func TestBuildEnvExact(t *testing.T) {
 		"TZ=UTC",
 		"LANG=C.UTF-8",
 		"LC_ALL=C.UTF-8",
+		"DO_NOT_TRACK=1",
 		"TUDIFF_FIXTURES=/abs/fixtures/_placeholder",
 		"TUDIFF_CALL_LOG=/abs/report/cases/x/node.calls.jsonl",
 	}

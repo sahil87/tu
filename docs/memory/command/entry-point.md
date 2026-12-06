@@ -1,6 +1,6 @@
 ---
 type: memory
-description: cmd/tu/main.go — the only writer of the process streams; routing order (Parse → version → non-data dispatch → HOME → config.Load → MetricsDirGuard → reserved-user check → deps → --sync block → watch branch → Run), the setup commands, the sync and watch branches, and the exit-code mapping
+description: "The cmd/tu process entry point, telemetry wrapper and terminal notice, routing order from parsing through command dispatch, setup, sync and watch branches, and exit codes."
 ---
 # Entry Point
 
@@ -8,7 +8,7 @@ description: cmd/tu/main.go — the only writer of the process streams; routing 
 
 ## Overview
 
-`src/go/cmd/tu/main.go` is the process edge: `run(args, stdout, stderr) int` dispatches on the parsed [Request](/command/request-and-parse.md), wires the adapters into `command.Deps` ([run-and-result](/command/run-and-result.md)), and writes every byte of stdout/stderr — nothing below `cmd/tu` touches the process streams or calls `os.Exit`.
+`main` in `src/go/cmd/tu/main.go` exits with the result of `runCounted`, which wraps command execution with [shared telemetry](/toolkit/telemetry.md). `run(args, stdout, stderr) int` dispatches on the parsed [Request](/command/request-and-parse.md), wires adapters into `command.Deps`, and writes command output. See [run-and-result](/command/run-and-result.md). (b8bm)
 
 ## Requirements
 
@@ -52,8 +52,8 @@ When `Flags.Watch` is set, `runWatchBranch` normalizes once at the edge and prin
 - **WHEN** the binary starts
 - **THEN** stderr receives the `-u` notice once, before the alt-screen enter sequence, and no notice repeats on later polls
 
-### Requirement: cmd/tu is the only writer
-Nothing below `cmd/tu` writes to stdout/stderr or calls `os.Exit`; `run` returns the process exit code and `main` maps it through `os.Exit`. Every error surfaces as text on stderr plus one of the three exit codes ([request-and-parse](/command/request-and-parse.md)): 0 success (including benign no-ops and warn-and-continue guards), 1 operational failure (including the placeholder), 2 usage error. `shell-init` keeps stdout EMPTY on its usage errors — stdout may be eval'd — and writes its script with no added newline ([shell-init-and-completions](/toolkit/shell-init-and-completions.md)). (4fs0) (8h6g)
+### Requirement: Process streams and exit codes
+`cmd/tu` owns the command streams and passes writers to `internal/` packages. The shared telemetry sender writes its one-time notice directly to stderr when stderr is a terminal. `main` owns `os.Exit` and passes it the code from `runCounted`, which returns `run`'s code. The [exit codes](/command/request-and-parse.md) are 0 for success (including benign no-ops and warn-and-continue guards), 1 for operational failure (including the placeholder), and 2 for usage errors. Command errors surface as text on stderr. `shell-init` keeps stdout EMPTY on its usage errors — stdout may be eval'd — and writes its script with no added newline ([shell-init-and-completions](/toolkit/shell-init-and-completions.md)). (4fs0) (8h6g) (b8bm)
 
 ### Requirement: Width probe and timezone data
 `terminalWidth` probes stdout with `golang.org/x/term` (`IsTerminal` + `GetSize` on the descriptor) and returns the column count, or the `defaultWidth` constant `80` when stdout is not a TTY (a pipe, a test buffer, a probe error); `COLUMNS` is never consulted, and only `cmd/tu` probes — renderers receive the width as a value ([ansi](/render/ansi.md)). `main.go` imports `_ "time/tzdata"` so `TZ` names resolve on hosts without a system zoneinfo database; Go consults the embed only when the system database is missing. (9ax5) (4fs0)

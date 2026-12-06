@@ -45,7 +45,7 @@ An optional `seed_overlay` is a single path component carried from the group to 
 `cc-monthly-incremental` and `cc-monthly-fresh` each run in `multi/default/pipe/fixed` with `cc-january-07`. It supplies the own-machine `cc-2026-01-07.jsonl` at `$0.50`. Both cases request January 2026 monthly Claude history as per-machine JSON, and the fresh case adds `--fresh`. The incremental argv includes `--since 20260106`, while the fresh argv uses the full-history form. ([golden-corpus](/harness/golden-corpus.md)) (0gma)
 
 ### Requirement: The from-scratch child environment
-`BuildEnv` constructs the child environment from scratch — exactly `PATH=<abs harness-bin>:<harness process's PATH>` (fakes first), `HOME=<the staged home>`, `TZ` per the axis, `LANG=C.UTF-8`, `LC_ALL=C.UTF-8`, `TUDIFF_FIXTURES=<resolved alias dirs, absolute, OS path list>`, `TUDIFF_CALL_LOG=<report>/cases/<case>/go.calls.jsonl`, plus `TUDIFF_NOW=<the golden manifest's pinned now>` whenever `EnvSpec.Now` is non-empty (the Go binary's edge `now()` seam reads it — see [differential-harness](/harness/differential-harness.md)), `TERM=xterm-256color` only for `io: tty`, `NO_COLOR=1` only for `env: nocolor`, and `TU_METRICS_REPO` only for `env: envrepo`. No other variable from the parent environment is present, so an exported `TU_METRICS_REPO` or `NO_COLOR` in the developer's shell cannot tilt a case. The side's working directory is `<tmp>/cases/<case>/go/` (its `home` a sibling), never the repo root. `TUDIFF_GIT_SCRIPT` is appended by `BuildEnv` (in `internal/harness/diff.go`) only for the three scripting env values, from the `gitScripts` table whose JSON text is part of the byte contract (lsml):
+`BuildEnv` constructs the child environment from scratch — exactly `PATH=<abs harness-bin>:<harness process's PATH>` (fakes first), `HOME=<the staged home>`, `TZ` per the axis, `LANG=C.UTF-8`, `LC_ALL=C.UTF-8`, `DO_NOT_TRACK=1` (`harness.TelemetryOff`), `TUDIFF_FIXTURES=<resolved alias dirs, absolute, OS path list>`, `TUDIFF_CALL_LOG=<report>/cases/<case>/go.calls.jsonl`, plus `TUDIFF_NOW=<the golden manifest's pinned now>` whenever `EnvSpec.Now` is non-empty (the Go binary's edge `now()` seam reads it — see [differential-harness](/harness/differential-harness.md)), `TERM=xterm-256color` only for `io: tty`, `NO_COLOR=1` only for `env: nocolor`, and `TU_METRICS_REPO` only for `env: envrepo`. No other variable from the parent environment is present, so an exported `TU_METRICS_REPO` or `NO_COLOR` in the developer's shell cannot tilt a case. The side's working directory is `<tmp>/cases/<case>/go/` (its `home` a sibling), never the repo root. `TUDIFF_GIT_SCRIPT` is appended by `BuildEnv` (in `internal/harness/diff.go`) only for the three scripting env values, from the `gitScripts` table whose JSON text is part of the byte contract (lsml):
 
 | `env` | `TUDIFF_GIT_SCRIPT` | Exercises |
 |-------|--------------------|-----------|
@@ -54,6 +54,8 @@ An optional `seed_overlay` is a single path component carried from the group to 
 | `dirty` | `[{"match":["status","--porcelain"],"stdout":" M harness-user/x\n","exit":0}]` | the commit path and its `commit -m "# harness-user: update {UTC date}"` argv |
 
 For every other env value the variable is unset and the fake git is the silent exit-0 stub for every call.
+
+`TestBuildEnvExact` pins the telemetry opt-out, which suppresses both the request and the one-time notice for every `tu` child, including terminal cases against release-stamped binaries. See [shared telemetry](/toolkit/telemetry.md). (b8bm)
 
 ## Design Decisions
 

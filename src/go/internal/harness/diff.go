@@ -119,6 +119,14 @@ var gitScripts = map[string]string{
 	EnvDirty:    `[{"match":["status","--porcelain"],"stdout":" M harness-user/x\n","exit":0}]`,
 }
 
+// TelemetryOff is the environment entry that switches the toolkit's usage
+// ping off in every tu child the harness runs. A binary built on an exact
+// release tag is a release build: without it the tty cases, whose stderr is a
+// terminal, would print the one-time telemetry notice into the transcript and
+// diverge from the goldens (and a staged home that outlived the notice's
+// 24-hour grace could send a ping from a test run).
+const TelemetryOff = "DO_NOT_TRACK=1"
+
 // BuildEnv constructs the child environment from scratch — nothing is
 // inherited from the harness process beyond PATH, so an exported
 // TU_METRICS_REPO or NO_COLOR in the developer's shell cannot tilt a case.
@@ -129,6 +137,7 @@ func BuildEnv(c Case, spec EnvSpec) []string {
 		"TZ=" + TZName(c.TZ),
 		"LANG=C.UTF-8",
 		"LC_ALL=C.UTF-8",
+		TelemetryOff,
 		"TUDIFF_FIXTURES=" + strings.Join(spec.Fixtures, string(os.PathListSeparator)),
 		"TUDIFF_CALL_LOG=" + spec.CallLog,
 	}
