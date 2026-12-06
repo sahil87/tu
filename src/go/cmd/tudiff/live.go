@@ -732,11 +732,11 @@ func (lr *liveRunner) writeExtra(dir, name, text string) error {
 
 // childEnv is one tu child's environment: livebin first on PATH (fake
 // ccusage, real git), the staged HOME, TZ=UTC, the pinned git identity/date,
-// the fixture search path, and — when the golden manifest pins a clock —
-// TUDIFF_NOW.
+// the fixture search path, the usage ping switched off (as in BuildEnv), and
+// — when the golden manifest pins a clock — TUDIFF_NOW.
 func (lr *liveRunner) childEnv(home, fixtures string) []string {
 	env := pinnedGitEnv(lr.cfg.livebin+string(os.PathListSeparator)+os.Getenv("PATH"), home)
-	env = append(env, "TUDIFF_FIXTURES="+fixtures)
+	env = append(env, "TUDIFF_FIXTURES="+fixtures, harness.TelemetryOff)
 	if lr.cfg.now != "" {
 		env = append(env, "TUDIFF_NOW="+lr.cfg.now)
 	}

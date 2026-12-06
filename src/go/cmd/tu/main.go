@@ -70,8 +70,10 @@ var (
 	_ metricsync.Fetcher = (*ccusage.Source)(nil)
 )
 
+// main holds the only os.Exit, and reaches it through runCounted (telemetry.go)
+// so the usage ping brackets every path that ends the process.
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(runCounted(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 // nowEnvVar pins the edge clock for the differential harness's golden runs

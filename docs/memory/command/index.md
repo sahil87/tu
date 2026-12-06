@@ -11,7 +11,7 @@ description: "Command layer: request grammar and flag parsing, guard normalizati
 
 | File | Description |
 |------|-------------|
-| [entry-point](entry-point.md) | cmd/tu/main.go — the only writer of the process streams; routing order (Parse → version → non-data dispatch → HOME → config.Load → MetricsDirGuard → reserved-user check → deps → --sync block → watch branch → Run), the setup commands, the sync and watch branches, and the exit-code mapping |
+| [entry-point](entry-point.md) | The cmd/tu process entry point, telemetry wrapper and terminal notice, routing order from parsing through command dispatch, setup, sync and watch branches, and exit codes. |
 | [guards](guards.md) | internal/command guards — Normalize's warn-and-clear flag guards (since/until off history, -u in single mode, --top off-leaderboard, --by-machine on the pivot/lbh, --full off history), the 3-month cap and --full, the reserved `all` user, and the leaderboard multi-mode gate |
 | [multi-mode](multi-mode.md) | Multi-mode record composition — per-tool stored-day cutoffs, own-machine writes and chronological merges, repo-only user paths, the snapshot label rule, and the auto-clone guard. |
 | [request-and-parse](request-and-parse.md) | internal/command request model and parser — Request, Flags, the Display/Format/Metric enums, Parse's fixed-order flag pass and validation, UsageError/ShortUsage/FullHelp, and the 0/1/2 exit-code constants |
