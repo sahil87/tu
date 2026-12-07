@@ -120,11 +120,12 @@ var gitScripts = map[string]string{
 }
 
 // TelemetryOff is the environment entry that switches the toolkit's usage
-// ping off in every tu child the harness runs. A binary built on an exact
-// release tag is a release build: without it the tty cases, whose stderr is a
-// terminal, would print the one-time telemetry notice into the transcript and
-// diverge from the goldens (and a staged home that outlived the notice's
-// 24-hour grace could send a ping from a test run).
+// telemetry off in every tu child the harness runs. A binary built on an
+// exact release tag is a release build: without it the tty cases, whose
+// stderr is a terminal, would print the one-time telemetry notice into the
+// transcript and diverge from the goldens (and a staged home that outlived
+// the notice's 24-hour grace would record a use and start the background
+// uploader, `shll telemetry flush`, from a test run).
 const TelemetryOff = "DO_NOT_TRACK=1"
 
 // BuildEnv constructs the child environment from scratch — nothing is
