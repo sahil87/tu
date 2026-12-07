@@ -18,7 +18,9 @@ The shipped `tu` binary builds from the Go module under `src/go/` (`module githu
 
 - `golang.org/x/term v0.46.0` supplies the TTY width probe.
 - `golang.org/x/sys v0.48.0` supplies `x/sys/unix` for the watch terminal.
-- `github.com/sahil87/shll/src/telemetry v0.1.0` supplies the [shared telemetry sender](/toolkit/telemetry.md) for `cmd/tu` and uses only the standard library. (b8bm)
+- `github.com/sahil87/shll/src/telemetry v0.2.0` supplies the [shared telemetry library](/toolkit/telemetry.md) for `cmd/tu`. It uses only the standard library and links no network code. (b8bm)
+
+`cmd/tu` links neither `net/http` nor `crypto/tls`; `TestTuLinksNoNetworkCode` (`src/go/cmd/tu/telemetry_test.go`) checks `go list -deps ./cmd/tu` for the four release targets.
 
 Entry points live under `src/go/cmd/<name>/` (`cmd/tu`, `cmd/turepair`, `cmd/tudiff`, `cmd/fakeccusage`, `cmd/fakegit`) and shared code under `src/go/internal/<pkg>/`. CI pins the toolchain from this file via setup-go's `go-version-file: src/go/go.mod`, so the pinned toolchain's gofmt rules are the ones the lint gate enforces.
 
@@ -96,11 +98,11 @@ Entry points live under `src/go/cmd/<name>/` (`cmd/tu`, `cmd/turepair`, `cmd/tud
 **Rejected**: pulling cobra — a dependency with no current consumer; inlining gofmt/vet in the workflow YAML as the sibling repos do — two definitions of lint that can drift.
 *Introduced by*: 260915-h1iv-go-scaffold
 
-### Use the toolkit's shared telemetry sender
+### Use the toolkit's shared telemetry library
 
-**Decision**: Link the standard-library-only telemetry module into `cmd/tu`.
-**Why**: The shared sender enforces the same privacy rules across toolkit binaries. Release build measurements attribute about 5 MB per target to linking its HTTP and TLS stack.
-**Rejected**: A local sender gives `tu` another copy of the privacy rules that can drift from the toolkit contract.
+**Decision**: Link the standard-library-only telemetry module into `cmd/tu`. The module records a use locally and leaves the upload to `shll telemetry flush`.
+**Why**: The shared library enforces the same privacy rules across toolkit binaries. Its tool-side package links no HTTP or TLS code, which would add about 5 MB per target to the release binaries.
+**Rejected**: A local implementation gives `tu` another copy of the privacy rules that can drift from the toolkit contract. Sending the ping from `tu` itself links a network stack into a tool that otherwise has none.
 *Introduced by*: 261206-b8bm-telemetry-ping
 
 ### Cross-compile in the PR gate, package at release time

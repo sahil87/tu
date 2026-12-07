@@ -55,7 +55,7 @@ An optional `seed_overlay` is a single path component carried from the group to 
 
 For every other env value the variable is unset and the fake git is the silent exit-0 stub for every call.
 
-`TestBuildEnvExact` pins the telemetry opt-out, which suppresses both the request and the one-time notice for every `tu` child, including terminal cases against release-stamped binaries. See [shared telemetry](/toolkit/telemetry.md). (b8bm)
+`TestBuildEnvExact` pins the telemetry opt-out, which suppresses the use record, the background uploader start, and the one-time notice for every `tu` child, including terminal cases against release-stamped binaries. See [shared telemetry](/toolkit/telemetry.md). (b8bm)
 
 ## Design Decisions
 

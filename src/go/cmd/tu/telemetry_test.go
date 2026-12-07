@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -19,7 +22,7 @@ import (
 
 // pingCollector is a local stand-in for the telemetry collector: it answers
 // every request 204 and remembers how many arrived and the last User-Agent
-// (the sender sets it to "<tool>/<version>", so the wiring's tool name and
+// (the uploader sets it to "<tool>/<version>", so the wiring's tool name and
 // version are checked without reading a payload).
 type pingCollector struct {
 	*httptest.Server
@@ -55,9 +58,12 @@ func (c *pingCollector) lastUserAgent() string {
 }
 
 // telemetryRig stamps the binary version for one test and isolates the
-// sender: a local collector as the endpoint, a temporary HOME, CI and
-// DO_NOT_TRACK cleared (CI sets CI=true, which would otherwise switch the
-// sender off), and the one-time notice recorded as shown two days before at.
+// telemetry library: a local collector as the endpoint, a temporary HOME, CI
+// and DO_NOT_TRACK cleared (CI sets CI=true, which would otherwise switch
+// telemetry off), and the one-time notice recorded as shown two days before
+// at. A shipped tu records the use and leaves the upload to a background
+// `shll telemetry flush`; under Isolate that upload runs inside the test
+// process, so a recorded use arrives at the collector as one ping.
 func telemetryRig(t *testing.T, stamp string, at time.Time) *pingCollector {
 	t.Helper()
 	orig := version
@@ -129,8 +135,6 @@ func TestRunCountedWhatCounts(t *testing.T) {
 		{name: "release build, usage snapshot", stamp: release, args: snapshotArgs, want: 1},
 		{name: "release build, status", stamp: release, args: []string{"status"}, want: 1},
 		{name: "status after a global flag", stamp: release, args: []string{"--no-color", "status"}, want: 1},
-		{name: "release build, skill bundle", stamp: release, args: []string{"skill"}, want: 1},
-		{name: "skill bundle after a global flag", stamp: release, args: []string{"--no-color", "skill"}, want: 1},
 		{name: "DO_NOT_TRACK=0 leaves it on", stamp: release, args: snapshotArgs, doNotTrack: "0", want: 1},
 		{name: "unknown argument counts", stamp: release, args: []string{"bogus"}, want: 1, wantExit: command.ExitUsage},
 
@@ -138,7 +142,7 @@ func TestRunCountedWhatCounts(t *testing.T) {
 		{name: "development build", stamp: "dev", args: snapshotArgs},
 		{name: "git-describe build between tags", stamp: "v0.12.4-10-ge4ebb01", args: snapshotArgs},
 
-		// The sender's housekeeping verbs also match after global flags.
+		// The library's housekeeping verbs also match after global flags.
 		{name: "shell-init", stamp: release, args: []string{"shell-init", "zsh"}},
 		{name: "shell-init after a global flag", stamp: release, args: []string{"--no-color", "shell-init", "zsh"}},
 		{name: "help", stamp: release, args: []string{"help"}},
@@ -146,6 +150,8 @@ func TestRunCountedWhatCounts(t *testing.T) {
 		{name: "-h", stamp: release, args: []string{"-h"}},
 		{name: "help-dump", stamp: release, args: []string{"help-dump"}},
 		{name: "help-dump after a global flag", stamp: release, args: []string{"--json", "help-dump"}},
+		{name: "skill bundle", stamp: release, args: []string{"skill"}},
+		{name: "skill bundle after a global flag", stamp: release, args: []string{"--no-color", "skill"}},
 		{name: "update off Homebrew", stamp: release, args: []string{"update"}},
 		{name: "update after --skip-brew-update", stamp: release, args: []string{"--skip-brew-update", "update"}},
 		{name: "update before --skip-brew-update", stamp: release, args: []string{"update", "--skip-brew-update"}},
@@ -165,7 +171,7 @@ func TestRunCountedWhatCounts(t *testing.T) {
 				t.Setenv("DO_NOT_TRACK", tc.doNotTrack)
 			}
 
-			// run never reaches the sender, so its result is the reference.
+			// run never reaches the library, so its result is the reference.
 			var wantOut, wantErr bytes.Buffer
 			wantCode := run(tc.args, &wantOut, &wantErr)
 
@@ -183,21 +189,29 @@ func TestRunCountedWhatCounts(t *testing.T) {
 				t.Errorf("runCounted(%q) pings = %d, want %d", tc.args, got, tc.want)
 			}
 			if tc.want == 0 {
-				// A ping that is never started leaves no install ID behind.
-				path, err := telemetry.ConfigPath()
+				// An invocation that does not count records no use (the state
+				// file is what the background uploader reads) and leaves no
+				// install ID behind.
+				stateDir, err := telemetry.StateDir()
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := os.Stat(path); !os.IsNotExist(err) {
-					t.Errorf("runCounted(%q) left %s behind (stat err = %v), want no telemetry file", tc.args, path, err)
+				configPath, err := telemetry.ConfigPath()
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, path := range []string{filepath.Join(stateDir, telemetryTool+".json"), configPath} {
+					if _, err := os.Stat(path); !os.IsNotExist(err) {
+						t.Errorf("runCounted(%q) left %s behind (stat err = %v), want no telemetry file", tc.args, path, err)
+					}
 				}
 			}
 		})
 	}
 }
 
-// A watch session is use of the tool: the ping starts before the loop takes
-// the terminal and Wait runs when the loop hands it back.
+// A watch session is use of the tool: the use is recorded before the loop
+// takes the terminal and Wait runs when the loop hands it back.
 func TestRunCountedWatchSession(t *testing.T) {
 	c := telemetryRig(t, "v1.2.3", time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC))
 
@@ -219,5 +233,41 @@ func TestRunCountedWatchSession(t *testing.T) {
 	}
 	if got := c.count(); got != 1 {
 		t.Errorf("pings for a watch session = %d, want 1", got)
+	}
+}
+
+// goEnv is the environment the test binary started with. TestMain
+// (e2e_test.go) then points HOME at a temporary directory and puts a fake git
+// first on PATH; the go command needs the real ones to find its module cache.
+var goEnv = os.Environ()
+
+// The shipped binary links no network code: telemetry records the use in a
+// local file and leaves the upload to `shll telemetry flush`, and nothing
+// else in tu makes a request. A dependency that brings net/http or crypto/tls
+// back (about 5 MB per binary) fails here, on each release target.
+func TestTuLinksNoNetworkCode(t *testing.T) {
+	for _, target := range []struct{ goos, goarch string }{
+		{"linux", "amd64"}, {"linux", "arm64"}, {"darwin", "arm64"}, {"darwin", "amd64"},
+	} {
+		t.Run(target.goos+"/"+target.goarch, func(t *testing.T) {
+			cmd := exec.Command("go", "list", "-buildvcs=false", "-deps", "./cmd/tu")
+			cmd.Dir = filepath.Join("..", "..") // src/go, the module root
+			cmd.Env = append(append([]string{}, goEnv...), "CGO_ENABLED=0", "GOOS="+target.goos, "GOARCH="+target.goarch)
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("go list -deps ./cmd/tu: %v\n%s", err, stderr.String())
+			}
+			deps := strings.Fields(string(out))
+			if len(deps) == 0 {
+				t.Fatal("go list -deps ./cmd/tu printed no packages")
+			}
+			for _, dep := range deps {
+				if dep == "net/http" || dep == "crypto/tls" {
+					t.Errorf("cmd/tu links %s; the shipped binary must not link network code", dep)
+				}
+			}
+		})
 	}
 }

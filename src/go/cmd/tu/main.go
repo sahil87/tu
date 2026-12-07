@@ -71,7 +71,7 @@ var (
 )
 
 // main holds the only os.Exit, and reaches it through runCounted (telemetry.go)
-// so the usage ping brackets every path that ends the process.
+// so the usage telemetry calls bracket every path that ends the process.
 func main() {
 	os.Exit(runCounted(os.Args[1:], os.Stdout, os.Stderr))
 }

@@ -2,7 +2,7 @@
 
 ## Stack
 
-- **Language**: Go (`src/go/go.mod`, `module github.com/sahil87/tu`, go 1.26; non-stdlib dependencies `golang.org/x/term`, `golang.org/x/sys` and the toolkit's shared telemetry sender `github.com/sahil87/shll/src/telemetry` only)
+- **Language**: Go (`src/go/go.mod`, `module github.com/sahil87/tu`, go 1.26; non-stdlib dependencies `golang.org/x/term`, `golang.org/x/sys` and the toolkit's shared telemetry library `github.com/sahil87/shll/src/telemetry` only; the library links no network code: `tu` records a use in a local file and starts `shll telemetry flush` in the background to send it)
 - **Build**: `just go-build` (dev binary at `bin/tu`), `just go-build-all` (four static cross-compiled targets, `CGO_ENABLED=0`), version via `-ldflags`
 - **Lint / test**: `just go-lint` (`gofmt -l` + `go vet ./...`), `just go-test` (`go test ./... -count=1`); golden files regenerate per package with `go test ./internal/<pkg> -update` (the five golden-bearing packages: `render/{ansi,json,csv,markdown}`, `watch`)
 - **Task runner**: justfile
