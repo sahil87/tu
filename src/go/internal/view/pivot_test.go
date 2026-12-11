@@ -50,6 +50,11 @@ func TestTotalHistoryPlaceholderWindow(t *testing.T) {
 	if tab.Legend != nil {
 		t.Errorf("Legend = %v, want nil without bars", tab.Legend)
 	}
+	for i, col := range tab.Columns {
+		if col.Tinted {
+			t.Errorf("column %d (%s) Tinted without bars, want the default header style", i, col.Title)
+		}
+	}
 
 	data := tab.Rows[2]
 	for i, w := range []string{"2026-01-05", "$0.50", "$0.50", "$0.50", "$0.50", "$0.50", "$0.50", "$3.00"} {
@@ -191,6 +196,19 @@ func TestTotalHistoryBarsAndLegend(t *testing.T) {
 	for i, s := range tab.Legend {
 		if s.Name != toolNames[i] || s.Palette != i {
 			t.Errorf("legend %d = %+v, want {%s %d}", i, s, toolNames[i], i)
+		}
+	}
+	// Each tool header is tinted with its legend swatch's slot; Date and the
+	// metric column keep the default header style.
+	last := len(tab.Columns) - 1
+	for i, col := range tab.Columns {
+		switch {
+		case i == 0 || i == last:
+			if col.Tinted {
+				t.Errorf("column %d (%s) Tinted, want untinted", i, col.Title)
+			}
+		case !col.Tinted || col.Palette != i-1:
+			t.Errorf("column %d (%s) = Tinted %v Palette %d, want Tinted true Palette %d", i, col.Title, col.Tinted, col.Palette, i-1)
 		}
 	}
 }

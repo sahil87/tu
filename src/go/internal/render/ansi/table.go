@@ -22,7 +22,8 @@ const scaleBreak = "┊"
 //	"", BoldWhite(title), "",
 //	if Empty: Empty, "", then — when Footer != "" — Dim(Footer), ""
 //	else: header (each cell padded per column, then BoldCyan-wrapped
-//	      INDIVIDUALLY, joined " | "), Dim(divider + barDiv), data rows
+//	      INDIVIDUALLY — a Tinted column in the bold form of its palette
+//	      slot instead — joined " | "), Dim(divider + barDiv), data rows
 //	      (padded cells joined " | "; the Date cell wrapped per its
 //	      LabelStyle; Dim cells dim-wrapped; Leader cells BoldWhite-wrapped
 //	      after padding and any Dim wrap; delta indicator and bar
@@ -63,7 +64,7 @@ func Table(t view.Table, c Colors) []string {
 	for _, row := range t.Rows {
 		switch row.Kind {
 		case view.Header:
-			lines = append(lines, joinStyled(t.Columns, row.Cells, c.BoldCyan, t.Scale, barAfter))
+			lines = append(lines, c.headerRow(t.Columns, row.Cells, t.Scale, barAfter))
 		case view.Divider, view.Separator:
 			lines = append(lines, c.Dim(divider(t.Columns, barDiv, barAfter)))
 		case view.Total:
@@ -224,14 +225,31 @@ func (c Colors) fill(main string, segments []int) string {
 	return b.String()
 }
 
+// headerRow renders the header row like joinStyled with BoldCyan, except a
+// Tinted column's cell takes the bold form of its palette slot, matching its
+// stacked-bar segments.
+func (c Colors) headerRow(cols []view.Column, cells []view.Cell, s view.Scale, barAfter int) string {
+	return joinStyledBy(cols, cells, func(col view.Column) func(string) string {
+		if col.Tinted {
+			return c.paletteHeader(col.Palette)
+		}
+		return c.BoldCyan
+	}, s, barAfter)
+}
+
 // joinStyled renders a header or total row: each cell padded first, then
 // wrapped in the style individually; the " | " separators stay unstyled. With
 // a BarAfter column and bars shown, the unstyled bar gap (" " +
 // spaces(Width)) follows that column's wrapped cell (outside the wrap).
 func joinStyled(cols []view.Column, cells []view.Cell, style func(string) string, s view.Scale, barAfter int) string {
+	return joinStyledBy(cols, cells, func(view.Column) func(string) string { return style }, s, barAfter)
+}
+
+// joinStyledBy is joinStyled with the style chosen per column.
+func joinStyledBy(cols []view.Column, cells []view.Cell, styleFor func(view.Column) func(string) string, s view.Scale, barAfter int) string {
 	parts := make([]string, len(cells))
 	for i, cell := range cells {
-		parts[i] = style(padCell(cols[i], cell))
+		parts[i] = styleFor(cols[i])(padCell(cols[i], cell))
 	}
 	if barAfter >= 0 && s.Width > 0 {
 		parts[barAfter] += barGap(s)

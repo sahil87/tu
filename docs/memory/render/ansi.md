@@ -19,7 +19,7 @@ description: The terminal-table encoder — Colors as a value honoring --no-colo
 
 ### Requirement: The SGR palette
 
-`internal/render/ansi/color.go` defines the style methods, each a wrap closed by `\x1b[0m`: `Bold` `\x1b[1m`, `Dim` `\x1b[2m`, `Green` `\x1b[32m`, `Red` `\x1b[31m`, `Cyan` `\x1b[36m`, `Yellow` `\x1b[33m`, `Magenta` `\x1b[35m`, `Blue` `\x1b[34m`, `BoldWhite` `\x1b[1;37m`, `BoldCyan` `\x1b[1;36m`, `BrightGreen` `\x1b[92m`, `DimGreen` `\x1b[2;32m`, reset `\x1b[0m`. `palette(slot)` maps a stacked-bar/legend slot to `Green`/`Magenta`/`Blue`/`Cyan` for slots 0–3 and an uncolored identity for slot ≥ 4; `Yellow` is excluded from the palette, reserved for the two-zone overflow.
+`internal/render/ansi/color.go` defines the style methods, each a wrap closed by `\x1b[0m`: `Bold` `\x1b[1m`, `Dim` `\x1b[2m`, `Green` `\x1b[32m`, `Red` `\x1b[31m`, `Cyan` `\x1b[36m`, `Yellow` `\x1b[33m`, `Magenta` `\x1b[35m`, `Blue` `\x1b[34m`, `BoldWhite` `\x1b[1;37m`, `BoldCyan` `\x1b[1;36m`, `BrightGreen` `\x1b[92m`, `DimGreen` `\x1b[2;32m`, reset `\x1b[0m`. `palette(slot)` maps a stacked-bar/legend slot through the `paletteSGR` table — `32` green, `35` magenta, `34` blue, `36` cyan, `38;5;208` orange, `38;5;141` violet, `37` white, `38;5;211` pink for slots 0–7 — and returns an uncolored identity for any slot outside it; `paletteHeader(slot)` is the bold form (`\x1b[1;{SGR}m`) for a tinted pivot header, plain `Bold` outside the table. `Yellow` is excluded from the palette, reserved for the two-zone overflow, and `Red` is excluded, reserved for the down-arrow delta.
 
 ### Requirement: Text primitives
 
@@ -27,7 +27,7 @@ description: The terminal-table encoder — Colors as a value honoring --no-colo
 
 ### Requirement: Table emits the line layout
 
-`ansi.Table(t view.Table, c Colors) []string` (`internal/render/ansi/table.go`) MUST emit: `""`, `BoldWhite(title)`, `""`; when `Empty != ""`, the empty text and `""` — plus `Dim(Footer)` and `""` when `Footer != ""` (the leaderboard's staleness line on the empty state); else header cells padded per column then `BoldCyan`-wrapped **individually** and joined by unstyled `" | "`, `Dim` divider/separator rows of `"─"×width` per column joined by `"─|─"` plus `barDiv` (`"─" + "─"×Scale.Width` when `Scale.Width > 0`) — trailing the last column, or following the `BarAfter` column's dashes for the leaderboard's mid-row bar — then Data rows, the `Divider`+`Total` pair (each cell padded then `BoldWhite`-wrapped individually), `Dim(Footer)` with the legend appended, a blank line plus `Dim(Note)` when `Note != ""`, and a trailing `""`. Per-cell encoding on Data rows: pad first, then wrap — the first cell by its `LabelStyle` (`BoldWhite` for `Current`, `Dim` for `Weekend`), any `Dim` cell `Dim`-wrapped, a `Leader` cell `BoldWhite`-wrapped after padding and any `Dim` wrap (a zero leader cell is `BoldWhite(Dim(…))`). Header/Total cells are never dimmed. The [view model](/view/table-model.md) owns cell semantics.
+`ansi.Table(t view.Table, c Colors) []string` (`internal/render/ansi/table.go`) MUST emit: `""`, `BoldWhite(title)`, `""`; when `Empty != ""`, the empty text and `""` — plus `Dim(Footer)` and `""` when `Footer != ""` (the leaderboard's staleness line on the empty state); else header cells padded per column then `BoldCyan`-wrapped **individually** — a `Tinted` column in `paletteHeader(Palette)` instead — and joined by unstyled `" | "`, `Dim` divider/separator rows of `"─"×width` per column joined by `"─|─"` plus `barDiv` (`"─" + "─"×Scale.Width` when `Scale.Width > 0`) — trailing the last column, or following the `BarAfter` column's dashes for the leaderboard's mid-row bar — then Data rows, the `Divider`+`Total` pair (each cell padded then `BoldWhite`-wrapped individually), `Dim(Footer)` with the legend appended, a blank line plus `Dim(Note)` when `Note != ""`, and a trailing `""`. Per-cell encoding on Data rows: pad first, then wrap — the first cell by its `LabelStyle` (`BoldWhite` for `Current`, `Dim` for `Weekend`), any `Dim` cell `Dim`-wrapped, a `Leader` cell `BoldWhite`-wrapped after padding and any `Dim` wrap (a zero leader cell is `BoldWhite(Dim(…))`). Header/Total cells are never dimmed. The [view model](/view/table-model.md) owns cell semantics.
 
 #### Scenario: empty leaderboard still prints its footer
 - **GIVEN** a `view.Table` with `Empty = "  No data"` and `Footer = "never synced · tu sync to refresh"`
@@ -64,9 +64,14 @@ Each encoder's tests compare against golden files under `internal/render/ansi/te
 *Introduced by*: 260916-3am6-query-view-render-snapshot
 
 ### The palette leads green and excludes yellow
-**Decision**: palette slots are `Green, Magenta, Blue, Cyan` assigned in visible-column order (slot ≥ 4 uncolored); `Yellow` is reserved exclusively for the two-zone overflow, and blue takes the later slot because it is the muddiest terminal color.
+**Decision**: palette slots are `Green, Magenta, Blue, Cyan`, then the 256-color orange, violet, white and pink, assigned in visible-column order (slot ≥ 8 uncolored); `Yellow` is reserved exclusively for the two-zone overflow and `Red` for the down-arrow delta, and blue takes the later slot because it is the muddiest terminal color. Slots 4–7 pick hues distinct from the first four rather than their bright variants, which read as the same hue beside them in one bar.
 **Why**: the first (dominant) column matches the single-tool history's solid green bar and a tool's color never changes across windows, preserving day-to-day comparability; yellow mid-bar would collide with the overflow signal.
-**Rejected**: assigning green to the highest-cost tool (colors would swap mid-history and the legend would disagree across renders); a palette order of green/magenta/cyan/blue (gives the more legible cyan to the less-used tool).
+**Rejected**: assigning green to the highest-cost tool (colors would swap mid-history and the legend would disagree across renders); a palette order of green/magenta/cyan/blue (gives the more legible cyan to the less-used tool); bright 16-color variants (`94`–`97`) for slots 4–7 (indistinguishable from their base hues side by side).
+
+### Pivot headers carry their segment color
+**Decision**: under stacked bars each pivot tool header is bold in its palette slot's color (`view.Column.Tinted`/`Palette`, set by the pivot under the legend's condition minus the multi-label requirement); a slot past the palette is plain bold.
+**Why**: the header row becomes a legend the eye meets first, and it also keys a single-label pivot, which has no footer legend.
+**Rejected**: name-matching headers to legend swatches in the encoder (implicit coupling; the model should state the tint).
 *Introduced by*: 260816-3tah-stacked-tool-bars-pivot, 260816-w61k-green-dominant-stack-palette
 
 ### View emits raw glyphs; ansi only colors and pads

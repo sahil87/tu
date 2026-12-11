@@ -54,7 +54,9 @@ const pivotDateWidth = 10
 //     indicatorReserve, 30), indicatorReserve = 1 when Prev != nil; bars when
 //     ≥ 10; the bar's Main is apportioned over the visible tools' values.
 //   - Separator/Total/Footer rules as in History; Legend one Swatch per
-//     visible tool iff bars shown ∧ ≥ 2 visible; DeltaSpaced = false (the
+//     visible tool iff bars shown ∧ ≥ 2 visible; under the same condition
+//     each tool column is Tinted with its palette slot (header color = bar
+//     segment color); DeltaSpaced = false (the
 //     space-less "$128.13↑" form).
 func TotalHistory(series []Series, o HistoryOptions) Table {
 	m := o.Metric
@@ -101,7 +103,7 @@ func TotalHistory(series []Series, o HistoryOptions) Table {
 		t.Scale = ComputeScale(rowValues, barWidth)
 	}
 
-	t.Columns = pivotColumns(series, visible, toolWidths, costWidth, m)
+	t.Columns = pivotColumns(series, visible, toolWidths, costWidth, m, showBars && len(visible) >= 2)
 	t.Rows = pivotRows(rows, visible, t.Columns, o, m, t.Scale, showBars)
 	if len(labels) > 1 {
 		pivotTotals(&t, labels, rowValues, toolSums, grandTotal, series, visible, o, m, showBars)
@@ -213,12 +215,14 @@ func pivotBodyWidth(toolWidths []int) int {
 }
 
 // pivotColumns assembles the pivot's columns: Date, one per visible tool,
-// then the data-sized metric column.
-func pivotColumns(series []Series, visible []int, toolWidths []int, costWidth int, m Metric) []Column {
+// then the data-sized metric column. When stacked (bars shown for ≥ 2
+// visible tools) each tool column is Tinted with its palette slot — the same
+// visible position its bar segment and legend swatch use.
+func pivotColumns(series []Series, visible []int, toolWidths []int, costWidth int, m Metric, stacked bool) []Column {
 	cols := make([]Column, 0, len(visible)+2)
 	cols = append(cols, Column{Title: "Date", Width: pivotDateWidth, Align: Left})
 	for vi, si := range visible {
-		cols = append(cols, Column{Title: series[si].Name, Width: toolWidths[vi], Align: Right})
+		cols = append(cols, Column{Title: series[si].Name, Width: toolWidths[vi], Align: Right, Tinted: stacked, Palette: vi})
 	}
 	return append(cols, Column{Title: metricHeader(m), Width: costWidth, Align: Right})
 }

@@ -56,7 +56,7 @@ description: Bar geometry and watch deltas — eighth-block glyphs (view.Glyphs/
 *Introduced by*: 260816-3tah-stacked-tool-bars-pivot
 
 ### Stack palette leads green, assigned positionally
-**Decision**: Palette slots are 0 green, 1 magenta, 2 blue, 3 cyan, ≥4 uncolored (`Swatch.Palette` in `internal/view/table.go`), assigned in visible column order — never by cost rank; yellow stays reserved for the overflow zone.
+**Decision**: Palette slots are 0 green, 1 magenta, 2 blue, 3 cyan, 4 orange, 5 violet, 6 white, 7 pink, ≥8 uncolored (`Swatch.Palette` and `Column.Palette` in `internal/view/table.go`), assigned in visible column order — never by cost rank; yellow stays reserved for the overflow zone.
 **Why**: A tool's color never changes across windows, days or cost shifts, preserving day-to-day comparability, and the dominant first column matches the single-tool history bar's green identity.
 **Rejected**: Assigning green dynamically to the highest-cost tool — colors would swap mid-history whenever another tool takes the lead, and the legend would disagree across renders.
 *Introduced by*: 260816-w61k-green-dominant-stack-palette
