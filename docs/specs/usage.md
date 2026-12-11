@@ -22,9 +22,15 @@ Positional tokens may appear in any order relative to flags; flags are stripped 
 | `gemini`, `gem` | Gemini | `ccusage gemini` |
 | `copilot`, `cop` | Copilot | `ccusage copilot` |
 | `kimi`, `ki` | Kimi | `ccusage kimi` |
-| `all` (default) | All six tools | — |
+| `pi` | Pi | `ccusage pi` |
+| `amp` | Amp | `ccusage amp` |
+| `droid` | Droid | `ccusage droid` |
+| `goose` | Goose | `ccusage goose` |
+| `kilo` | Kilo | `ccusage kilo` |
+| `qwen` | Qwen | `ccusage qwen` |
+| `all` (default) | All twelve tools | — |
 
-`co` → `codex`, `gem` → `gemini`, `cop` → `copilot`, `ki` → `kimi` are aliases. When no source is given, defaults to `all`. Registry order — `cc, codex, oc, gemini, copilot, kimi` — is the column order in every all-tools view and the key order in every JSON object; new tools append.
+`co` → `codex`, `gem` → `gemini`, `cop` → `copilot`, `ki` → `kimi` are aliases. When no source is given, defaults to `all`. Registry order — `cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen` — is the column order in every all-tools view and the key order in every JSON object; new tools append.
 
 ### Periods
 
@@ -147,7 +153,7 @@ Key order is as shown. `root.text` is byte-identical to `tu --help` output inclu
 
 ### `shell-init` (standard: `shell-init`)
 
-`tu shell-init bash|zsh|fish` prints a static completion script for the named shell on stdout (eval-safe: shell source only, no color, no diagnostics), exit 0, no config read. Every script covers the full grammar — the non-data subcommands `help init-conf init-metrics sync status update shell-init skill` (not `help-dump`), all source/period/display tokens including `w`/`weekly`/`wh`/`lb`/`lbh`/`kimi`/`ki`/`gem`/`cop`, every long flag (`--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help`), every short flag (`-f -w -i -u -s -j -t -v -V -h`), `cost tokens` as `--metric` values, and `bash zsh fish` as `shell-init` arguments. The scripts begin with a `# tu(1) {shell} completion` comment and an install hint (`eval "$(tu shell-init zsh)"`, or for fish a redirect into `~/.config/fish/completions/tu.fish`).
+`tu shell-init bash|zsh|fish` prints a static completion script for the named shell on stdout (eval-safe: shell source only, no color, no diagnostics), exit 0, no config read. Every script covers the full grammar — the non-data subcommands `help init-conf init-metrics sync status update shell-init skill` (not `help-dump`), all source/period/display tokens including `w`/`weekly`/`wh`/`lb`/`lbh`/`kimi`/`ki`/`gem`/`cop`/`pi`/`amp`/`droid`/`goose`/`kilo`/`qwen`, every long flag (`--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help`), every short flag (`-f -w -i -u -s -j -t -v -V -h`), `cost tokens` as `--metric` values, and `bash zsh fish` as `shell-init` arguments. The scripts begin with a `# tu(1) {shell} completion` comment and an install hint (`eval "$(tu shell-init zsh)"`, or for fish a redirect into `~/.config/fish/completions/tu.fish`).
 
 Failure paths write to **stderr with stdout empty** and exit 2: no argument prints the usage block (`Usage: tu shell-init <bash|zsh|fish>` plus three install lines); an unknown shell prints `Unknown shell: {shell}. Supported: bash, zsh, fish`.
 
@@ -201,7 +207,7 @@ type Totals struct {
 
 type Record struct {
 	Date    string // ISO label: "YYYY-MM-DD" or "YYYY-MM"
-	Tool    string // registry key: cc, codex, oc, gemini, copilot, kimi
+	Tool    string // registry key: cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen
 	User    string
 	Machine string
 	Totals
@@ -210,7 +216,7 @@ type Record struct {
 
 `totalTokens` = input + output + cache creation + cache read. Costs are floating-point dollars carried unrounded through aggregation; rounding happens only at render time (two decimals in tables/CSV/Markdown, raw in JSON).
 
-Tool configs define the six supported tools (`cc`, `codex`, `oc`, `gemini`, `copilot`, `kimi`), each with a display name (`Claude Code`, `Codex`, `OpenCode`, `Gemini`, `Copilot`, `Kimi`), the per-agent `ccusage` subcommand, and the JSON key carrying the ISO date label (`date` for every tool at ccusage v20).
+Tool configs define the twelve supported tools (`cc`, `codex`, `oc`, `gemini`, `copilot`, `kimi`, `pi`, `amp`, `droid`, `goose`, `kilo`, `qwen`), each with a display name (`Claude Code`, `Codex`, `OpenCode`, `Gemini`, `Copilot`, `Kimi`, `Pi`, `Amp`, `Droid`, `Goose`, `Kilo`, `Qwen`), the per-agent `ccusage` subcommand, and the JSON key carrying the ISO date label (`date` for every tool at ccusage v20).
 
 ## Data Flow
 
@@ -310,7 +316,7 @@ RFC 4180: header row first, comma separator, LF line endings, no BOM, no quoting
 |------|--------|-------|
 | Snapshot | `tool,tokens,input,output,cache,cost` | one row per tool **with data** (zero-usage tools omitted) (DC-05); machine columns `machine_{name}_cost` appended after `cost`, alphabetical (user names under `-u all`) |
 | Single-tool history | `date,input,output,cache_write,cache_read,total,cost` | plus `machine_{name}_cost` columns under `--by-machine` |
-| All-tools history | `date,{Tool1},…,{Tool6},total` | **every registry tool** column, positional, `0.00` cells (DC-05) (DC-06) |
+| All-tools history | `date,{Tool1},…,{Tool12},total` | **every registry tool** column, positional, `0.00` cells (DC-05) (DC-06) |
 | Leaderboard | `rank,user,cost,total_tokens,share,delta` (`machine` after `user` under `--by-machine`) | `share` and `delta` are fractions rounded to 3 decimals with trailing zeros dropped (`0.69`, `-0.3`, `17.309`) (DC-11); `delta` empty for a `new` row; `Total,,{cost},{tokens},,` sums every user even under `--top` |
 | Leaderboard history | `date,{user…},total` | user columns **alphabetical** (DC-16); an `others` column under `--top` only when a user was folded; last column `total`; no Total row |
 
@@ -393,7 +399,7 @@ tu.default.conf  <  ~/.config/tu/org.conf  <  ~/.config/tu/tu.conf  <  TU_METRIC
 {user}/{year}/{machine}/{tool}-{date}.jsonl
 ```
 
-Each file contains one JSON line with a `UsageEntry` (`{"label":"2026-09-10","totalCost":0.449,"inputTokens":…,"totalTokens":…}`) for one local day; `{tool}` is the source token (`cc`, `codex`, `oc`, `gemini`, `copilot`, `kimi`), `{date}` the entry's local ISO date, `{year}` its year. Top-level directories are user profiles, except `docs/` and dot-directories (`.git`), which are never read as users. Local entries for every tool with data are written to the clone before every multi-mode fetch of the own user (a plain `tu` in multi mode is a write).
+Each file contains one JSON line with a `UsageEntry` (`{"label":"2026-09-10","totalCost":0.449,"inputTokens":…,"totalTokens":…}`) for one local day; `{tool}` is the source token (`cc`, `codex`, `oc`, `gemini`, `copilot`, `kimi`, `pi`, `amp`, `droid`, `goose`, `kilo`, `qwen`), `{date}` the entry's local ISO date, `{year}` its year. Top-level directories are user profiles, except `docs/` and dot-directories (`.git`), which are never read as users. Local entries for every tool with data are written to the clone before every multi-mode fetch of the own user (a plain `tu` in multi mode is a write).
 
 **Never-shrink guard.** A day-file is overwritten only when the incoming entry's `totalCost` is greater than or equal to the existing file's; a strictly lower incoming cost is skipped silently (no stderr). A missing, empty, or unparseable existing file is written. Day-files are therefore high-water marks that survive the assistant's own transcript purge.
 
@@ -502,7 +508,7 @@ Every entry below is a **proposal**: a behavior the shipped binary exhibits that
   Spec: Global Flags; layouts §14.
 
 - **DC-05** `[DECIDE: keep|drop]` CSV snapshot output omits zero-usage tool rows, while CSV all-tools history keeps every registry column as a positional contract.
-  Where: `tu --csv` (rows for tools with data only) vs `tu h --csv` (`date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,total`).
+  Where: `tu --csv` (rows for tools with data only) vs `tu h --csv` (`date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,Pi,Amp,Droid,Goose,Kilo,Qwen,total`).
   Why it looks accidental: the "positional machine contract" rationale that keeps all pivot columns applies equally to snapshot rows; the two CSV kinds disagree (criteria 6).
   Spec: Output Formats › CSV Output; layouts §15.
 

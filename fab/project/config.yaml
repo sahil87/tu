@@ -8,6 +8,7 @@ project:
 
 source_paths:
     - src/go/
+    - harness/
 # Glob/pathspec patterns identifying test files. Used by the true-impact
 # breakdown to attribute lines to tests vs. implementation (impl = total − tests).
 # Language-specific — no kit default. Patterns are :(glob) magic pathspecs, so

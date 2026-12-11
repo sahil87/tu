@@ -13,6 +13,12 @@ func TestToolsOrderAndShape(t *testing.T) {
 		{Key: "gemini", Name: "Gemini"},
 		{Key: "copilot", Name: "Copilot"},
 		{Key: "kimi", Name: "Kimi"},
+		{Key: "pi", Name: "Pi"},
+		{Key: "amp", Name: "Amp"},
+		{Key: "droid", Name: "Droid"},
+		{Key: "goose", Name: "Goose"},
+		{Key: "kilo", Name: "Kilo"},
+		{Key: "qwen", Name: "Qwen"},
 	}
 	if !reflect.DeepEqual(Tools, want) {
 		t.Errorf("Tools = %+v, want %+v", Tools, want)

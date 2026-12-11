@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "machine": "_placeholder",
-  "captured_at": "2026-12-05T03:12:53Z",
+  "captured_at": "2026-12-11T08:12:03Z",
   "ccusage_version": "20.1.2",
   "ccusage_path": "",
   "platform": "derived",
@@ -138,6 +138,138 @@
         "machine": "dev-ws-sahil02",
         "date": "2026-09-16",
         "ccusage_version": "20.0.19"
+      }
+    },
+    {
+      "source": "pi",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "pi/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "3680e9982ed643652f0a3ae8f11e658c2224b50eb1daa42f7ac838d8a5bc5f4c",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
+      }
+    },
+    {
+      "source": "amp",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "amp/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "afd5e9ee3830b6ad92a95e86863a14838c1fb6485d390dbebed7d900e4698d32",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
+      }
+    },
+    {
+      "source": "droid",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "droid/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "11dcfaddffcc9f810da708b3986af6fed4746ace232ff7f27e22b30b8b1b5e4d",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
+      }
+    },
+    {
+      "source": "goose",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "goose/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "b6f7bfa4906edffcc58936a615444fbcf6eb3c5351e2307cf71bd2c493613d73",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
+      }
+    },
+    {
+      "source": "kilo",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "kilo/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "58174d3a46d1fd9064c4d1e7fe021dbdba0bc345aa403f62a812b3739e1bccc8",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
+      }
+    },
+    {
+      "source": "qwen",
+      "period": "daily",
+      "args": [
+        "--json"
+      ],
+      "file": "qwen/daily.json",
+      "stderr_file": "",
+      "exit_code": 0,
+      "sha256": "c788d56e8d3c3b35e0dee3bfe5be794ce63e8db35a1c6698ee5e15927841e097",
+      "days": 3,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-07",
+      "empty": false,
+      "redactions": 0,
+      "unconfirmed": false,
+      "confirmed_by": {
+        "machine": "dev-ws-sahil02",
+        "date": "2026-12-11",
+        "ccusage_version": "20.1.2"
       }
     }
   ]

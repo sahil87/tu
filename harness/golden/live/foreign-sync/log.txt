@@ -1,4 +1,4 @@
-b18f5d1f73d6cafb504895bb44babe385c0f585f
+24902feb6867d7aa9294b6303f70e267990b2b46
 # harness-user: update 2026-09-25
 
 diff --git a/harness-user/2026/harness-machine/cc-2026-01-07.jsonl b/harness-user/2026/harness-machine/cc-2026-01-07.jsonl
@@ -8,7 +8,7 @@ index da0d0c1..6c2b2f7 100644
 @@ -1 +1 @@
 -{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
 +{"label":"2026-01-07","totalCost":0.9,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
-c0986822b7f77dcf657bc412113ec6e7b3ab18cb
+97b88751240dc1db425d83c70ec45243d9b179c3
 # other-user: update 2026-01-08
 
 diff --git a/other-user/2026/laptop/cc-2026-01-08.jsonl b/other-user/2026/laptop/cc-2026-01-08.jsonl
@@ -18,9 +18,30 @@ index 0000000..1b9a52f
 +++ b/other-user/2026/laptop/cc-2026-01-08.jsonl
 @@ -0,0 +1 @@
 +{"label":"2026-01-08","totalCost":2.5,"inputTokens":6000,"outputTokens":800,"cacheCreationTokens":2000,"cacheReadTokens":40000,"totalTokens":48800}
-b0d42eb9865e1571d88f80529263ca65e098ab6e
+517578eef4e0eb832038c54b80a8ed51f57725b0
 # harness-user: update 2026-09-25
 
+diff --git a/harness-user/2026/harness-machine/amp-2026-01-05.jsonl b/harness-user/2026/harness-machine/amp-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/amp-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/amp-2026-01-06.jsonl b/harness-user/2026/harness-machine/amp-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/amp-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/amp-2026-01-07.jsonl b/harness-user/2026/harness-machine/amp-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/amp-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
 diff --git a/harness-user/2026/harness-machine/cc-2026-01-05.jsonl b/harness-user/2026/harness-machine/cc-2026-01-05.jsonl
 index eca9078..d1dd8ab 100644
 --- a/harness-user/2026/harness-machine/cc-2026-01-05.jsonl
@@ -77,6 +98,27 @@ index 0000000..da0d0c1
 +++ b/harness-user/2026/harness-machine/copilot-2026-01-07.jsonl
 @@ -0,0 +1 @@
 +{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/droid-2026-01-05.jsonl b/harness-user/2026/harness-machine/droid-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/droid-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/droid-2026-01-06.jsonl b/harness-user/2026/harness-machine/droid-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/droid-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/droid-2026-01-07.jsonl b/harness-user/2026/harness-machine/droid-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/droid-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
 diff --git a/harness-user/2026/harness-machine/gemini-2026-01-05.jsonl b/harness-user/2026/harness-machine/gemini-2026-01-05.jsonl
 new file mode 100644
 index 0000000..d1dd8ab
@@ -96,6 +138,48 @@ new file mode 100644
 index 0000000..da0d0c1
 --- /dev/null
 +++ b/harness-user/2026/harness-machine/gemini-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/goose-2026-01-05.jsonl b/harness-user/2026/harness-machine/goose-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/goose-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/goose-2026-01-06.jsonl b/harness-user/2026/harness-machine/goose-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/goose-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/goose-2026-01-07.jsonl b/harness-user/2026/harness-machine/goose-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/goose-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/kilo-2026-01-05.jsonl b/harness-user/2026/harness-machine/kilo-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/kilo-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/kilo-2026-01-06.jsonl b/harness-user/2026/harness-machine/kilo-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/kilo-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/kilo-2026-01-07.jsonl b/harness-user/2026/harness-machine/kilo-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/kilo-2026-01-07.jsonl
 @@ -0,0 +1 @@
 +{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
 diff --git a/harness-user/2026/harness-machine/kimi-2026-01-05.jsonl b/harness-user/2026/harness-machine/kimi-2026-01-05.jsonl
@@ -138,6 +222,48 @@ new file mode 100644
 index 0000000..da0d0c1
 --- /dev/null
 +++ b/harness-user/2026/harness-machine/oc-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/pi-2026-01-05.jsonl b/harness-user/2026/harness-machine/pi-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/pi-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/pi-2026-01-06.jsonl b/harness-user/2026/harness-machine/pi-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/pi-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/pi-2026-01-07.jsonl b/harness-user/2026/harness-machine/pi-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/pi-2026-01-07.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/qwen-2026-01-05.jsonl b/harness-user/2026/harness-machine/qwen-2026-01-05.jsonl
+new file mode 100644
+index 0000000..d1dd8ab
+--- /dev/null
++++ b/harness-user/2026/harness-machine/qwen-2026-01-05.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-05","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/qwen-2026-01-06.jsonl b/harness-user/2026/harness-machine/qwen-2026-01-06.jsonl
+new file mode 100644
+index 0000000..f7ef927
+--- /dev/null
++++ b/harness-user/2026/harness-machine/qwen-2026-01-06.jsonl
+@@ -0,0 +1 @@
++{"label":"2026-01-06","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
+diff --git a/harness-user/2026/harness-machine/qwen-2026-01-07.jsonl b/harness-user/2026/harness-machine/qwen-2026-01-07.jsonl
+new file mode 100644
+index 0000000..da0d0c1
+--- /dev/null
++++ b/harness-user/2026/harness-machine/qwen-2026-01-07.jsonl
 @@ -0,0 +1 @@
 +{"label":"2026-01-07","totalCost":0.5,"inputTokens":3000,"outputTokens":400,"cacheCreationTokens":1000,"cacheReadTokens":20000,"totalTokens":24400}
 5b1df47b08d6d678078236b32b43d7900d383ed7

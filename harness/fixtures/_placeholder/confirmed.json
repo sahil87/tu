@@ -28,5 +28,35 @@
     "machine": "dev-ws-sahil02",
     "date": "2026-09-18",
     "ccusage_version": "20.0.19"
+  },
+  "pi": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
+  },
+  "amp": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
+  },
+  "droid": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
+  },
+  "goose": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
+  },
+  "kilo": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
+  },
+  "qwen": {
+    "machine": "dev-ws-sahil02",
+    "date": "2026-12-11",
+    "ccusage_version": "20.1.2"
   }
 }

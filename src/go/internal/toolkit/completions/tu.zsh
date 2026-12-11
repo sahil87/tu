@@ -10,7 +10,7 @@ _tu() {
   local -a non_data_subcommands sources periods display long_flags short_flags shells
 
   non_data_subcommands=(help init-conf init-metrics sync status update shell-init skill)
-  sources=(cc codex co oc gemini gem copilot cop kimi ki all)
+  sources=(cc codex co oc gemini gem copilot cop kimi ki pi amp droid goose kilo qwen all)
   periods=(d w m daily weekly monthly)
   display=(h history dh wh mh lb lbh)
   long_flags=(--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help)

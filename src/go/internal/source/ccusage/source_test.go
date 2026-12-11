@@ -332,8 +332,8 @@ func TestFetchAllDaily(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("errs = %v, want none", errs)
 	}
-	if len(records) != 18 {
-		t.Fatalf("got %d records, want 18", len(records))
+	if len(records) != 36 {
+		t.Fatalf("got %d records, want 36", len(records))
 	}
 	for i, r := range records {
 		wantTool := fact.Tools[i/3]
