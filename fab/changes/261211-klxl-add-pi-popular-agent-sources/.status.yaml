@@ -8,8 +8,8 @@ progress:
     intake: done
     apply: done
     review: done
-    hydrate: active
-    ship: pending
+    hydrate: done
+    ship: active
     review-pr: pending
 plan:
     generated: true
@@ -32,24 +32,26 @@ stage_metrics:
     intake: {started_at: "2026-12-11T08:05:48Z", driver: fab-proceed, iterations: 1, completed_at: "2026-12-11T08:09:05Z", first_started_at: "2026-12-11T08:05:48Z", active_s: 155}
     apply: {started_at: "2026-12-11T08:09:05Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:19:21Z", first_started_at: "2026-12-11T08:09:05Z", active_s: 616}
     review: {started_at: "2026-12-11T08:19:21Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:24:25Z", first_started_at: "2026-12-11T08:19:21Z", active_s: 304}
-    hydrate: {started_at: "2026-12-11T08:24:25Z", driver: fab-fff, iterations: 1, first_started_at: "2026-12-11T08:24:25Z"}
+    hydrate: {started_at: "2026-12-11T08:24:25Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:26:58Z", first_started_at: "2026-12-11T08:24:25Z", active_s: 153}
+    ship: {started_at: "2026-12-11T08:26:58Z", driver: fab-fff, iterations: 1, first_started_at: "2026-12-11T08:26:58Z"}
 prs: []
 change_type_source: explicit
 base_branch: main
 true_impact:
-    added: 0
-    deleted: 0
-    net: 0
+    added: 9654
+    deleted: 298
+    net: 9356
     excluding:
-        added: 0
-        deleted: 0
-        net: 0
+        added: 183
+        deleted: 62
+        net: 121
     tests:
-        added: 0
-        deleted: 0
-        net: 0
-    computed_at: "2026-12-11T08:19:21Z"
-    computed_at_stage: apply
+        added: 146
+        deleted: 47
+        net: 99
+    computed_at: "2026-12-11T08:26:58Z"
+    computed_at_stage: hydrate
+summary: Add pi, amp, droid, goose, kilo, and qwen to tu's tool registry (12 tools total)
 # base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
 # true_impact: lazily created on first stage-finish that computes it (no placeholder here).
-last_updated: 2026-12-11T08:24:25Z
+last_updated: 2026-12-11T08:26:58Z

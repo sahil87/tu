@@ -1,5 +1,5 @@
 ---
-description: "Core data model: the fact.Record/fact.Totals types all usage and cost data flows through, and the six-tool registry."
+description: "Core data model: the fact.Record/fact.Totals types all usage and cost data flows through, and the twelve-tool registry."
 ---
 # Fact Documentation
 
@@ -12,4 +12,4 @@ description: "Core data model: the fact.Record/fact.Totals types all usage and c
 | File | Description |
 |------|-------------|
 | [records](records.md) | internal/fact's data model — fact.Record (Date/Tool/User/Machine + Totals), fact.Totals (six pinned JSON names, TotalTokens stored not recomputed), pure Add and IsZero; the one record type every downstream stage consumes |
-| [tool-registry](tool-registry.md) | internal/fact's tool registry — fact.Tool{Key, Name}, the ordered fact.Tools slice (cc, codex, oc, gemini, copilot, kimi in column order), fact.Lookup, aliases living in command grammar, and the per-tool ccusage subcommand table held by the adapter |
+| [tool-registry](tool-registry.md) | internal/fact's tool registry — fact.Tool{Key, Name}, the ordered fact.Tools slice (cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen in column order), fact.Lookup, aliases living in command grammar, and the per-tool ccusage subcommand table held by the adapter |

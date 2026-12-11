@@ -9,7 +9,7 @@ description: Per-agent daily JSON shapes in the vendored ccusage release, includ
 
 ## Overview
 
-`Parse` in `src/go/internal/source/ccusage/normalize.go` converts a per-agent ccusage document into `[]fact.Record`. Vendored ccusage 20.1.2 uses the same top-level and daily-row JSON shapes as the live captures underlying the placeholder corpus for all six tools. An empty cutoff window uses the same empty `daily` array shape as an agent with no data. ([placeholder-corpus](/harness/placeholder-corpus.md)) (0gma)
+`Parse` in `src/go/internal/source/ccusage/normalize.go` converts a per-agent ccusage document into `[]fact.Record`. Vendored ccusage 20.1.2 uses the same top-level and daily-row JSON shapes as the live captures underlying the placeholder corpus for all twelve tools. An empty cutoff window uses the same empty `daily` array shape as an agent with no data. ([placeholder-corpus](/harness/placeholder-corpus.md)) (0gma) (klxl)
 
 ## Requirements
 
@@ -36,15 +36,15 @@ Each `daily[]` entry SHALL map to `fact.Record{Date, Tool, Totals}` with: `Total
 - THEN `InputTokens` is 0 (non-numeric coerces to 0) and `CacheReadTokens` is 7 via `cachedInputTokens`
 
 ### Requirement: Per-agent shapes at ccusage v20
-`claude`, `gemini`, `kimi`, `opencode`, and `copilot` daily entries carry `totalCost`, the token counters, `modelBreakdowns[]`, and `modelsUsed[]`. `codex` is the outlier: `costUSD` in place of `totalCost`, a `models{}` map keyed by model name, and `reasoningOutputTokens` — the reason the cost and cache-read mappings carry fallbacks. An agent with no transcripts returns exit 0 with `daily: []` and `totals.totalCost: -0.0`; `Parse` MUST treat that as a legitimate zero result, not an error.
+`claude`, `gemini`, `kimi`, `opencode`, `copilot`, `pi`, `amp`, `droid`, `goose`, `kilo`, and `qwen` daily entries carry `totalCost`, the token counters, `modelBreakdowns[]`, and `modelsUsed[]`. `codex` is the outlier: `costUSD` in place of `totalCost`, a `models{}` map keyed by model name, and `reasoningOutputTokens` — the reason the cost and cache-read mappings carry fallbacks. An agent with no transcripts returns exit 0 with `daily: []` and `totals.totalCost: -0.0` (or `totals: null` for `qwen`); `Parse` ignores `totals` and treats an empty `daily` array as a legitimate zero result, not an error. (klxl)
 
 #### Scenario: Placeholder corpus parses uniformly
 - GIVEN `harness/fixtures/_placeholder/codex/daily.json`
 - WHEN parsed with the codex tool
-- THEN it yields 3 records dated 2026-01-05, 2026-01-06, 2026-01-07, each `Totals{TotalCost: 0.5, InputTokens: 3000, OutputTokens: 400, CacheCreationTokens: 1000, CacheReadTokens: 20000, TotalTokens: 24400}` via the `costUSD` path; the other five fixtures yield the same dates and totals
+- THEN it yields 3 records dated 2026-01-05, 2026-01-06, 2026-01-07, each `Totals{TotalCost: 0.5, InputTokens: 3000, OutputTokens: 400, CacheCreationTokens: 1000, CacheReadTokens: 20000, TotalTokens: 24400}` via the `costUSD` path; the other eleven fixtures yield the same dates and totals
 
 ### Requirement: Label normalization
-`Date` comes from the entry's label key (`"date"` for all six tools) via `NormalizeLabel`, which also serves cutoff replay. ISO labels pass through. `"Feb 14, 2026"` becomes `"2026-02-14"`, `"Feb 2026"` becomes `"2026-02"`, and an unknown three-letter month maps to `"00"`. A missing or non-string label yields `""`. ([replayers](/harness/replayers.md))
+`Date` comes from the entry's label key (`"date"` for all twelve tools) via `NormalizeLabel`, which also serves cutoff replay. ISO labels pass through. `"Feb 14, 2026"` becomes `"2026-02-14"`, `"Feb 2026"` becomes `"2026-02"`, and an unknown three-letter month maps to `"00"`. A missing or non-string label yields `""`. ([replayers](/harness/replayers.md))
 
 #### Scenario: Label forms
 - GIVEN the labels `"2026-02-14"`, `"Feb 14, 2026"`, `"Jan 3, 2026"`, `"Feb 2026"`, `"Xyz 5, 2026"`
@@ -67,7 +67,7 @@ Each `daily[]` entry SHALL map to `fact.Record{Date, Tool, Totals}` with: `Total
 
 ### Per-tool label key, uniformly "date"
 **Decision**: the entry's label key lives per tool in the invocations map; every value is `"date"` at ccusage v20.
-**Why**: the key can vary by serializer — the unused bare all-agents aggregate emits `"period"` — so a per-tool field keeps a future divergence a data-only change; all six per-agent subcommands emit `"date"` (gmcp, live-verified r7dh).
+**Why**: the key can vary by serializer — the unused bare all-agents aggregate emits `"period"` — so a per-tool field keeps a future divergence a data-only change; all twelve per-agent subcommands emit `"date"` (gmcp, live-verified r7dh, klxl).
 **Rejected**: a single shared const (cannot distinguish tools once the spelling diverges by tool).
 *Introduced by*: 260703-ccfx-fix-cc-source-mapping
 

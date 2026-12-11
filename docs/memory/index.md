@@ -24,7 +24,7 @@ fkf_version: "0.1"
 | [build](build/index.md) | Build and release tooling: the Go toolchain and CI lanes, the release pipeline that packages the Go binary and pushes the Homebrew formula, and the maintainer dogfood install. |
 | [command](command/index.md) | Command layer: request grammar and flag parsing, guard normalization, the Run pipeline and Result, multi-mode gathering, and the cmd/tu entry point. |
 | [config](config/index.md) | Configuration: the five-layer cascade, setup commands, status output, and the metrics-dir auto-clone guard. |
-| [fact](fact/index.md) | Core data model: the fact.Record/fact.Totals types all usage and cost data flows through, and the six-tool registry. |
+| [fact](fact/index.md) | Core data model: the fact.Record/fact.Totals types all usage and cost data flows through, and the twelve-tool registry. |
 | [harness](harness/index.md) | The differential harness: fixture and placeholder corpora, the fake ccusage/git replayers, the tudiff argument matrix and staging, the run driver, and the comparison, expected-diffs and live real-git gate. |
 | [query](query/index.md) | Pure query layer over fact records: periods and label formats, since/until windows, roll-up, grouping, collapse and max-merge. |
 | [render](render/index.md) | Output encoders for view models: number formatting and rounding, ANSI colored tables, pinned JSON shapes, CSV and Markdown encoders. |
