@@ -49,6 +49,12 @@ type Column struct {
 	// immediately after this column's cell instead of trailing the last cell —
 	// the leaderboard's mid-row bar. False everywhere else ⇒ the bar trails.
 	BarAfter bool
+	// Tinted colors the header cell in the column's stacked-bar palette slot
+	// (Palette) instead of the default header style, so the column title
+	// doubles as its bar segments' legend. Set only on pivot tool columns when
+	// stacked bars show for ≥ 2 visible tools.
+	Tinted  bool
+	Palette int
 }
 
 // Cell is one rendered cell. Text is pre-formatted; Dim marks exact-zero
@@ -113,7 +119,8 @@ type Scale struct {
 }
 
 // Swatch is one stacked-bar legend entry: tool name plus palette slot
-// (0 green, 1 magenta, 2 blue, 3 cyan, ≥4 uncolored).
+// (0 green, 1 magenta, 2 blue, 3 cyan, 4 orange, 5 violet, 6 white, 7 pink,
+// ≥8 uncolored).
 type Swatch struct {
 	Name    string
 	Palette int

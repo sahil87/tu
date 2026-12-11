@@ -54,22 +54,33 @@ func (c Colors) BoldCyan(s string) string    { return c.wrap(codeBoldCyan, s) }
 func (c Colors) BrightGreen(s string) string { return c.wrap(codeBrightGreen, s) }
 func (c Colors) DimGreen(s string) string    { return c.wrap(codeDimGreen, s) }
 
-// palette is the stacked-segment color lookup (the TS STACK_PALETTE): slots
-// 0–3 are Green, Magenta, Blue, Cyan; slot ≥ 4 is uncolored. Yellow is
-// excluded — it is reserved for the two-zone overflow.
+// paletteSGR holds the stacked-segment colors as SGR parameters, by slot:
+// green, magenta, blue, cyan (the basic four), then the 256-color orange,
+// violet, white and pink. Slots past the end are uncolored. Yellow is
+// excluded (reserved for the two-zone overflow) and red is excluded
+// (reserved for the down-arrow delta).
+var paletteSGR = []string{"32", "35", "34", "36", "38;5;208", "38;5;141", "37", "38;5;211"}
+
+// palette is the stacked-segment color lookup for bar segments and legend
+// swatches: slot i wraps in paletteSGR[i]; a slot outside the table is
+// uncolored.
 func (c Colors) palette(slot int) func(string) string {
-	switch slot {
-	case 0:
-		return c.Green
-	case 1:
-		return c.Magenta
-	case 2:
-		return c.Blue
-	case 3:
-		return c.Cyan
-	default:
+	if slot < 0 || slot >= len(paletteSGR) {
 		return func(s string) string { return s }
 	}
+	code := "\x1b[" + paletteSGR[slot] + "m"
+	return func(s string) string { return c.wrap(code, s) }
+}
+
+// paletteHeader is the bold form of palette(slot), used for a pivot column
+// header so it matches that column's bar segments; a slot outside the table
+// is plain Bold, matching its uncolored segment.
+func (c Colors) paletteHeader(slot int) func(string) string {
+	if slot < 0 || slot >= len(paletteSGR) {
+		return c.Bold
+	}
+	code := "\x1b[1;" + paletteSGR[slot] + "m"
+	return func(s string) string { return c.wrap(code, s) }
 }
 
 // ansiRE matches one SGR escape sequence (the TS stripAnsi pattern).

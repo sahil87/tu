@@ -121,6 +121,21 @@ func threeToolPivot() []view.Series {
 	}
 }
 
+// nineToolPivot has nine visible tools: slots 0–7 take every palette color
+// (bar segments, legend swatches and tinted headers) and the ninth tool
+// falls past the palette — uncolored segment and swatch, plain Bold header.
+func nineToolPivot() []view.Series {
+	names := []string{"Claude Code", "Codex", "OpenCode", "Gemini", "Copilot", "Kimi", "Pi", "Amp", "Droid"}
+	series := make([]view.Series, len(names))
+	for i, name := range names {
+		series[i] = view.Series{Name: name, Entries: []view.Entry{
+			{Label: "2026-01-05", Totals: fact.Totals{TotalCost: float64(len(names) - i)}},
+			{Label: "2026-01-06", Totals: fact.Totals{TotalCost: float64(i + 1)}},
+		}}
+	}
+	return series
+}
+
 // omissionPivot drops a $0.04 tool and a $0.00 tool; Codex's missing day
 // renders a dim $0.00 cell.
 func omissionPivot() []view.Series {
@@ -167,6 +182,7 @@ func TestHistoryGoldens(t *testing.T) {
 		{"pivot 80col color", "pivot_80col_color.golden", Table(view.TotalHistory(sixToolWindow(), dailyAt(80)), color)},
 		{"pivot 80col no-color", "pivot_80col_nocolor.golden", Table(view.TotalHistory(sixToolWindow(), dailyAt(80)), Colors{})},
 		{"pivot wide stacked", "pivot_wide_stacked.golden", Table(view.TotalHistory(threeToolPivot(), dailyAt(120)), color)},
+		{"pivot nine-tool palette", "pivot_nine_tool_palette.golden", Table(view.TotalHistory(nineToolPivot(), dailyAt(200)), color)},
 		{"pivot wide no-color", "pivot_wide_nocolor.golden", Table(view.TotalHistory(threeToolPivot(), dailyAt(120)), Colors{})},
 		{"pivot omission dim zero", "pivot_omission_dim_zero.golden", Table(view.TotalHistory(omissionPivot(), dailyAt(80)), color)},
 		{"pivot single row", "pivot_single_row.golden", Table(view.TotalHistory([]view.Series{{Name: "Claude Code", Entries: []view.Entry{{Label: "2026-01", Totals: fact.Totals{TotalCost: 1.5}}}}}, view.HistoryOptions{Period: query.Monthly, Now: historyNow, Width: 80}), color)},

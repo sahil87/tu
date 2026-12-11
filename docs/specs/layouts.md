@@ -134,7 +134,8 @@ Each bar is stacked per tool (colors not shown in ASCII): the Claude Code share 
 - **Bar geometry by width** (three visible tools, 10-wide Cost, as captured): bar area = terminal width − table width − 3 − 1; suppressed under 10; at 80 cols it is 17 (12 + `┊` + 4 in two-zone mode); at 100 cols and above it is the 30-char cap (21 + `┊` + 8). Piped output uses 80 (see Layout 21)
 - **Dim zero cells:** a data cell whose cost is exactly `$0.00` renders dim (cell text padded first, then colored — width unchanged, stripped under `--no-color`/`NO_COLOR`); the Total row, headers, and dividers are never dimmed, and a sub-cent value that rounds to `$0.00` stays full-intensity. The same rule dims Layout 3's Cost and machine cells and the snapshot's machine columns
 - **Watch mode** appends a delta indicator (`↑`/`↓`) after the Cost cell when a previous poll exists. In this pivot only, the indicator is rendered **without its leading space** (`$1,013.30↑` — 1 visible char), so the minimum watch-mode row is 96 + 1 = **97 chars** and fits a ≥97-col terminal without wrapping (the spaced ` ↑` form would add one more char and wrap, corrupting the watch compositor's line-counting). Other renderers keep the spaced form. A tool crossing the omission threshold mid-watch gains a column on the next render — the compositor re-measures every frame
-- **Stacked bars:** bars scale to row total cost with the same length and two-zone geometry as Layout 3, but the main-zone fill (or the whole bar in a single-zone window) is split into contiguous per-tool segments, left to right in column order, each segment's length proportional to that tool's share of the row cost. Segments are apportioned by largest-remainder rounding over the bar's character count (ties break to the earlier column), so they always sum exactly to the unstacked bar's length; the fractional-eighths character rides the last (rightmost) segment; a tool whose share rounds to zero characters gets no segment. Segment colors come from the fixed palette **green, magenta, blue, cyan**, assigned in visible column order — a 5th+ visible tool renders uncolored. The overflow zone past the `┊` rule stays solid yellow with no segmentation. Under `--no-color`/`NO_COLOR` the segments collapse to solid blocks indistinguishable from a single-color bar
+- **Stacked bars:** bars scale to row total cost with the same length and two-zone geometry as Layout 3, but the main-zone fill (or the whole bar in a single-zone window) is split into contiguous per-tool segments, left to right in column order, each segment's length proportional to that tool's share of the row cost. Segments are apportioned by largest-remainder rounding over the bar's character count (ties break to the earlier column), so they always sum exactly to the unstacked bar's length; the fractional-eighths character rides the last (rightmost) segment; a tool whose share rounds to zero characters gets no segment. Segment colors come from the fixed eight-slot palette **green, magenta, blue, cyan, orange, violet, white, pink** (the last four are 256-color codes), assigned in visible column order — a 9th+ visible tool renders uncolored. Yellow (the overflow) and red (the down-arrow delta) are never segment colors. The overflow zone past the `┊` rule stays solid yellow with no segmentation. Under `--no-color`/`NO_COLOR` the segments collapse to solid blocks indistinguishable from a single-color bar
+- **Header tint:** when stacked bars render (bars visible ∧ ≥2 visible tools), each tool column's header is bold in that tool's segment color (`\x1b[1;{slot SGR}m` — e.g. `\x1b[1;32m` for the 1st tool, `\x1b[1;38;5;208m` for the 5th), so the header row doubles as the legend; a 9th+ tool's header is plain `bold`. The Date and Cost/Tokens headers stay `boldCyan`, and without stacked bars every header is `boldCyan`. The tint is color only — widths and stripped bytes are unchanged
 - **Legend:** when stacked bars render (bars visible ∧ ≥2 visible tools ∧ color enabled), the summary footer appends one colored `█` swatch per visible tool in column order, each followed by the dim tool name — `· █ Claude Code █ Codex █ Kimi`. Omitted under `--no-color`/`NO_COLOR`, when bars are suppressed (narrow terminal), and with a single visible tool
 - **Month separators, current-period marker, weekend dimming, summary footer, and p95 two-zone scale:** same rules as Layout 3 — separators daily-only (the `2026-08-01` row above is preceded by one), the current-period row's date cell renders boldWhite, Saturday/Sunday date cells render dim, the dim footer follows the Total row (≥2 labels), and the `┊` rule with yellow overflow engages when `max > 1.5 × p95` of the nonzero row totals
 - **Monthly and weekly** headings drop the cap hint (`📊 Combined Cost History (monthly)`); weekly rows are labeled by the week's Sunday (`2026-06-28`, `2026-07-05`, …); the footer unit follows (`avg $5,603.07/week`, `avg $9,337.68/month`) and `this month` is omitted
@@ -925,16 +926,21 @@ Install:
 | Function | ANSI | Usage |
 |----------|------|-------|
 | `boldWhite` | `\x1b[1;37m` | titles, total rows, stat values, current-period date cell, `lbh` per-row leader |
-| `boldCyan` | `\x1b[1;36m` | column headers |
+| `boldCyan` | `\x1b[1;36m` | column headers (pivot tool headers are tinted instead when stacked bars render) |
+| bold palette slot | `\x1b[1;{slot SGR}m` | pivot tool column header under stacked bars, matching its segment color |
 | `dim` | `\x1b[2m` | dividers, labels, footer, legend names, weekend dates, exact-zero cells, collapsed `… +k others`, staleness footer, `┊` rule |
 | `green` | `\x1b[32m` | single-tool history bars, leaderboard bars, up-arrow delta, pivot bar segment (1st tool) |
 | `red` | `\x1b[31m` | down-arrow delta |
 | `magenta` | `\x1b[35m` | pivot bar segment (2nd tool) |
 | `blue` | `\x1b[34m` | pivot bar segment (3rd tool) |
 | `cyan` | `\x1b[36m` | pivot bar segment (4th tool) |
+| orange | `\x1b[38;5;208m` | pivot bar segment (5th tool) |
+| violet | `\x1b[38;5;141m` | pivot bar segment (6th tool) |
+| white | `\x1b[37m` | pivot bar segment (7th tool) |
+| pink | `\x1b[38;5;211m` | pivot bar segment (8th tool) |
 | `yellow` | `\x1b[33m` | p95 overflow zone (reserved — beyond-scale bars only), burn rate |
 | `brightGreen` | `\x1b[92m` | rain head |
 | `dimGreen` | `\x1b[2;32m` | rain tail |
-| `bold` | `\x1b[1m` | available, unused by the shipped layouts |
+| `bold` | `\x1b[1m` | pivot header of a 9th+ tool (past the palette) |
 
 Every styled span closes with `\x1b[0m`. All colors are disabled by the `--no-color` flag or a non-empty `NO_COLOR` environment variable, and the two produce byte-identical output; color is emitted regardless of whether stdout is a TTY.
