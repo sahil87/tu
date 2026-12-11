@@ -101,39 +101,47 @@
 
 ### Functional Completeness
 
-- [ ] A-001 R1: `fact.Tools` contains all 12 tools in order (`cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen`) and `fact.Lookup` resolves each key
-- [ ] A-002 R2: `ccusage.invocations` maps all 12 tool keys to their per-agent `ccusage` subcommands with `labelKey: "date"`
-- [ ] A-003 R3: `command.Parse` accepts `pi`, `amp`, `droid`, `goose`, `kilo`, `qwen` as source positionals and `command.FullHelp` lists all 12 sources
-- [ ] A-004 R4: Bash, Zsh, and Fish completions include the 6 new sources and `docs/site/skill.md` matches `src/go/internal/toolkit/skill.md`
-- [ ] A-005 R5: `harness/fixtures/_placeholder/` holds confirmed daily fixtures for all 12 sources and `harness/golden/` is refreshed and green
-- [ ] A-006 R6: `docs/specs/usage.md`, `docs/specs/layouts.md`, and `docs/site/workflows.md` document the 12 tools
+- [x] A-001 R1: `fact.Tools` contains all 12 tools in order (`cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen`) and `fact.Lookup` resolves each key <!-- review: verified `tool.go:15-28` (12 entries); `TestToolsOrderAndShape`/`TestLookup` pass -->
+- [x] A-002 R2: `ccusage.invocations` maps all 12 tool keys to their per-agent `ccusage` subcommands with `labelKey: "date"` <!-- review: verified `registry.go:19-32`; `TestInvocationMetadata` + key-set test pass -->
+- [x] A-003 R3: `command.Parse` accepts `pi`, `amp`, `droid`, `goose`, `kilo`, `qwen` as source positionals and `command.FullHelp` lists all 12 sources <!-- review: verified `parse.go:35-41`, `request.go:91`; `TestParseValid` covers all 6 tokens -->
+- [x] A-004 R4: Bash, Zsh, and Fish completions include the 6 new sources and `docs/site/skill.md` matches `src/go/internal/toolkit/skill.md` <!-- review: verified bash/zsh/fish source lists; `cmp -s` skill guard passes (go-build) -->
+- [x] A-005 R5: `harness/fixtures/_placeholder/` holds confirmed daily fixtures for all 12 sources and `harness/golden/` is refreshed and green <!-- review: 6 new `<source>/daily.json` + ledger entries; `just go-diff --placeholder` 454/454 green, `just go-live` 9/9 green -->
+- [x] A-006 R6: `docs/specs/usage.md`, `docs/specs/layouts.md`, and `docs/site/workflows.md` document the 12 tools <!-- review: verified source tables, registry order, help mockup, JSON/CSV shapes in all three docs -->
 
 ### Behavioral Correctness
 
-- [ ] A-007 R2: `FetchAll` fetches all 12 tools concurrently and returns records and errors in `fact.Tools` slice order
-- [ ] A-008 R3: `sourceAliases` remains unchanged (`co`, `gem`, `cop`, `ki`) and `fact.Lookup` rejects aliases
+- [x] A-007 R2: `FetchAll` fetches all 12 tools concurrently and returns records and errors in `fact.Tools` slice order <!-- review: `TestFetchAllDaily` asserts 36 records in `fact.Tools[i/3]` order; `syncfetch_test` asserts registry order -->
+- [x] A-008 R3: `sourceAliases` remains unchanged (`co`, `gem`, `cop`, `ki`) and `fact.Lookup` rejects aliases <!-- review: `sourceAliases` unchanged at `parse.go:32`; `TestLookup` rejects aliases -->
 
 ### Scenario Coverage
 
-- [ ] A-009 R1: `go test ./internal/fact/... ./internal/source/... ./internal/command/... ./internal/toolkit/...` passes
-- [ ] A-010 R5: `just go-lint`, `just go-test`, `just go-diff --placeholder`, and `just go-live` all exit 0
+- [x] A-009 R1: `go test ./internal/fact/... ./internal/source/... ./internal/command/... ./internal/toolkit/...` passes <!-- review: `just go-test` all packages ok -->
+- [x] A-010 R5: `just go-lint`, `just go-test`, `just go-diff --placeholder`, and `just go-live` all exit 0 <!-- review: go-lint, go-test, go-diff --placeholder (454 green), go-live (9 green) all exit 0 -->
 
 ### Edge Cases & Error Handling
 
-- [ ] A-011 R5: `TestCorpus` passes with zero unconfirmed placeholder fixtures and matching SHA-256 sums in `harness/fixtures/_placeholder/manifest.json`
+- [x] A-011 R5: `TestCorpus` passes with zero unconfirmed placeholder fixtures and matching SHA-256 sums in `harness/fixtures/_placeholder/manifest.json` <!-- review: `TestCorpus` passes; 0 unconfirmed replays reported by tudiff -->
 
 ### Code Quality
 
-- [ ] A-012 Pattern consistency: New code follows naming and structural patterns of surrounding code (`gofmt`-clean and `go vet`-clean)
-- [ ] A-013 No unnecessary duplication: Existing registry, adapter, and placeholder mechanisms are reused without new abstractions
-- [ ] A-014 Pure middle stages: `query`, `view`, and `render` remain pure and free of I/O or global state
-- [ ] A-015 No I/O in init: No `init()` or package-level initializer performs I/O, exec, or network access
+- [x] A-012 Pattern consistency: New code follows naming and structural patterns of surrounding code (`gofmt`-clean and `go vet`-clean) <!-- review: gofmt/vet clean; additions mirror existing registry/alias/completion patterns -->
+- [x] A-013 No unnecessary duplication: Existing registry, adapter, and placeholder mechanisms are reused without new abstractions <!-- review: pure data-table additions; no new abstractions -->
+- [x] A-014 Pure middle stages: `query`, `view`, and `render` remain pure and free of I/O or global state <!-- review: no changes to `query`/`view`/`render` non-test code -->
+- [x] A-015 No I/O in init: No `init()` or package-level initializer performs I/O, exec, or network access <!-- review: only compile-time table literals added -->
 
 ## Notes
 
 - Check items as you review: `- [x]`
 - All acceptance items must pass before `/fab-continue` (hydrate)
 - If an item is not applicable, mark checked and prefix with **N/A**: `- [x] A-NNN **N/A**: {reason}`
+
+## Deletion Candidates
+
+- None — this change adds new functionality without making existing code redundant
+
+## Deferred Findings
+
+- scope — `README.md:63` — README `Sources:` line still lists only the original six tools (and the line-24 screenshot alt text names six); the Toolkit Standards require README to be checked when the CLI surface changes, but README is not in R6's scope
 
 ## Assumptions
 
