@@ -13,7 +13,7 @@ import (
 var completionInventory = map[string][]string{
 	"bash": {
 		"help init-conf init-metrics sync status update shell-init skill",
-		"cc codex co oc gemini gem copilot cop kimi ki all",
+		"cc codex co oc gemini gem copilot cop kimi ki pi amp droid goose kilo qwen all",
 		"d w m daily weekly monthly",
 		"h history dh wh mh lb lbh",
 		"--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help",
@@ -23,7 +23,7 @@ var completionInventory = map[string][]string{
 	},
 	"zsh": {
 		"help init-conf init-metrics sync status update shell-init skill",
-		"cc codex co oc gemini gem copilot cop kimi ki all",
+		"cc codex co oc gemini gem copilot cop kimi ki pi amp droid goose kilo qwen all",
 		"d w m daily weekly monthly",
 		"h history dh wh mh lb lbh",
 		"--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help",
@@ -33,7 +33,7 @@ var completionInventory = map[string][]string{
 	},
 	"fish": {
 		"-a 'help'", "-a 'init-conf'", "-a 'init-metrics'", "-a 'sync'", "-a 'status'", "-a 'update'", "-a 'shell-init'", "-a 'skill'",
-		"-a 'cc'", "-a 'gem'", "-a 'cop'", "-a 'kimi'", "-a 'ki'",
+		"-a 'cc'", "-a 'gem'", "-a 'cop'", "-a 'kimi'", "-a 'ki'", "-a 'pi'", "-a 'amp'", "-a 'droid'", "-a 'goose'", "-a 'kilo'", "-a 'qwen'",
 		"-a 'd w m daily weekly monthly h history dh wh mh lb lbh'",
 		"-l json", "-l csv", "-l md", "-l since", "-l until", "-l full", "-l metric", "-l top", "-l sync", "-l dry-run", "-l fresh", "-l watch", "-l interval", "-l user", "-l by-machine", "-l skip-brew-update", "-l no-color", "-l no-rain", "-l version", "-l help",
 		"-s f", "-s w", "-s i", "-s u", "-s s", "-s j", "-s t", "-s v", "-s V", "-s h",

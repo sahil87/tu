@@ -8,6 +8,7 @@ project:
 
 source_paths:
     - src/go/
+    - harness/
 # Glob/pathspec patterns identifying test files. Used by the true-impact
 # breakdown to attribute lines to tests vs. implementation (impl = total − tests).
 # Language-specific — no kit default. Patterns are :(glob) magic pathspecs, so
@@ -20,6 +21,7 @@ test_paths:
 true_impact_exclude:
     - fab/
     - docs/
+    - harness/
 
 # docs_index.roots — override of the fenced default so the root landing keeps its
 # hand-written navigation note (rendered verbatim above the domain table).

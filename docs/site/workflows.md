@@ -17,6 +17,12 @@ tu [source] [period] [display]
   - `gemini` / `gem` — Gemini
   - `copilot` / `cop` — Copilot
   - `kimi` / `ki` — Kimi
+  - `pi` — Pi
+  - `amp` — Amp
+  - `droid` — Droid
+  - `goose` — Goose
+  - `kilo` — Kilo
+  - `qwen` — Qwen
   - `all` — every source (default)
 - **Period** — the time window:
   - `d` / `daily` — daily (default)

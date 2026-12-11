@@ -23,6 +23,12 @@ var invocations = map[string]invocation{
 	"gemini":  {prefixArgs: []string{"gemini"}, labelKey: "date"},
 	"copilot": {prefixArgs: []string{"copilot"}, labelKey: "date"},
 	"kimi":    {prefixArgs: []string{"kimi"}, labelKey: "date"},
+	"pi":      {prefixArgs: []string{"pi"}, labelKey: "date"},
+	"amp":     {prefixArgs: []string{"amp"}, labelKey: "date"},
+	"droid":   {prefixArgs: []string{"droid"}, labelKey: "date"},
+	"goose":   {prefixArgs: []string{"goose"}, labelKey: "date"},
+	"kilo":    {prefixArgs: []string{"kilo"}, labelKey: "date"},
+	"qwen":    {prefixArgs: []string{"qwen"}, labelKey: "date"},
 }
 
 // argv composes the argument vector handed to the binary for a fetch: the

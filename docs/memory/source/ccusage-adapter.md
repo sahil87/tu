@@ -9,12 +9,12 @@ description: The ccusage adapter covers vendor-first binary resolution, per-tool
 
 ## Overview
 
-`internal/source/ccusage` is the adapter for the single ccusage binary that serves all six tools: it owns the adapter-private invocations map, vendor-first binary resolution, the `exec.CommandContext` run with classified failures, JSON normalization (see [ccusage-json-shapes](/source/ccusage-json-shapes.md)), and `Fetch`/`FetchAll` returning `fact.Record` values (see [records](/fact/records.md)). `*ccusage.Source` satisfies `command.Fetcher` (see [run-and-result](/command/run-and-result.md)).
+`internal/source/ccusage` is the adapter for the single ccusage binary that serves all twelve tools: it owns the adapter-private invocations map, vendor-first binary resolution, the `exec.CommandContext` run with classified failures, JSON normalization (see [ccusage-json-shapes](/source/ccusage-json-shapes.md)), and `Fetch`/`FetchAll` returning `fact.Record` values (see [records](/fact/records.md)). `*ccusage.Source` satisfies `command.Fetcher` (see [run-and-result](/command/run-and-result.md)).
 
 ## Requirements
 
 ### Requirement: Invocation map and argv composition
-The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.Key` and carry, per tool, the per-agent subcommand `prefixArgs` (`cc`→`claude`, `codex`→`codex`, `oc`→`opencode`, `gemini`→`gemini`, `copilot`→`copilot`, `kimi`→`kimi`) and the JSON `labelKey` (`"date"` for every registry tool at ccusage v20); `registry_test.go` asserts the key set equals `fact.Tools` (see [tool-registry](/fact/tool-registry.md)). `argv(tool, period, extraArgs)` MUST compose `prefixArgs…, period, "--json", extraArgs…` (e.g. `claude daily --json`) as a slice handed to `os/exec` verbatim — no shell.
+The unexported `invocations map[string]invocation` SHALL be keyed by `fact.Tool.Key` and carry, per tool, the per-agent subcommand `prefixArgs` (`cc`→`claude`, `codex`→`codex`, `oc`→`opencode`, `gemini`→`gemini`, `copilot`→`copilot`, `kimi`→`kimi`, `pi`→`pi`, `amp`→`amp`, `droid`→`droid`, `goose`→`goose`, `kilo`→`kilo`, `qwen`→`qwen`) and the JSON `labelKey` (`"date"` for every registry tool at ccusage v20); `registry_test.go` asserts the key set equals `fact.Tools` (see [tool-registry](/fact/tool-registry.md)). `argv(tool, period, extraArgs)` MUST compose `prefixArgs…, period, "--json", extraArgs…` (e.g. `claude daily --json`) as a slice handed to `os/exec` verbatim — no shell. (klxl)
 
 The optional per-tool cutoff is appended as `--since YYYYMMDD`, for example `claude daily --json --since 20260106`. ([multi-mode](/command/multi-mode.md))
 
@@ -53,9 +53,9 @@ The adapter captures stdout and stderr into separate temp files with no size cap
 `FetchAll(ctx, period, argsByTool, fresh)` passes `argsByTool[tool.Key]` to each `Fetch`. A nil map or missing key produces the base argv. The shared `source.FetchAll` helper runs one goroutine per registry tool, waits for them all, and returns records and non-nil errors in registry order. A failed tool contributes no records.
 
 #### Scenario: Deterministic order regardless of completion
-- GIVEN the fake ccusage serving all six placeholder fixtures
+- GIVEN the fake ccusage serving all twelve placeholder fixtures
 - WHEN `FetchAll` runs for `daily`
-- THEN the records are ordered cc×3, codex×3, oc×3, gemini×3, copilot×3, kimi×3 with zero errors; for a period with no fixtures, six `KindExec` errors in registry order and zero records
+- THEN the records are ordered cc×3, codex×3, oc×3, gemini×3, copilot×3, kimi×3, pi×3, amp×3, droid×3, goose×3, kilo×3, qwen×3 (36 records) with zero errors; for a period with no fixtures, twelve `KindExec` errors in registry order and zero records
 
 ### Requirement: Identity stamping
 `Source{User, Machine}` SHALL be stamped on every record on every return path, after the cache write. Cached records are stored unstamped: the cache key excludes identity, so a config change inside the TTL window is never served a stale user or hostname.
@@ -78,7 +78,7 @@ The adapter captures stdout and stderr into separate temp files with no size cap
 *Introduced by*: 260917-0118-go-release-pipeline
 
 ### Per-agent subcommands for every tool
-**Decision**: every registry tool, including `cc`, invokes its per-agent subcommand (`claude`, `codex`, `opencode`, `gemini`, `copilot`, `kimi`).
+**Decision**: every registry tool, including `cc`, invokes its per-agent subcommand (`claude`, `codex`, `opencode`, `gemini`, `copilot`, `kimi`, `pi`, `amp`, `droid`, `goose`, `kilo`, `qwen`).
 **Why**: ccusage v20's bare `ccusage daily` is an all-agents aggregate; mapping `cc` to it would over-count `tu cc` and double-count the all-tools total the moment any other agent's transcripts exist locally.
 **Rejected**: client-side filtering of the bare aggregate (adds a parsing path for data ccusage already serves cleanly per agent).
 *Introduced by*: 260703-ccfx-fix-cc-source-mapping

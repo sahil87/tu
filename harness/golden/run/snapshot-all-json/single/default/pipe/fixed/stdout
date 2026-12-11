@@ -46,5 +46,53 @@
     "cacheCreationTokens": 0,
     "cacheReadTokens": 0,
     "totalTokens": 0
+  },
+  "Pi": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Amp": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Droid": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Goose": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Kilo": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Qwen": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
   }
 }

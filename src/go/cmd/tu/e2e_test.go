@@ -172,6 +172,54 @@ func TestE2EEmptySnapshotJSON(t *testing.T) {
     "cacheCreationTokens": 0,
     "cacheReadTokens": 0,
     "totalTokens": 0
+  },
+  "Pi": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Amp": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Droid": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Goose": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Kilo": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
+  },
+  "Qwen": {
+    "totalCost": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "totalTokens": 0
   }
 }
 `
@@ -393,7 +441,7 @@ const e2eCCHWindow = "\n\x1b[1;37m📊 Claude Code (daily)\x1b[0m\n\n\x1b[1;36mD
 
 // The populated all-tools window (`h --since --until`, §12 h-window; the same
 // bytes for `h --full` and the `dh`/`history` aliases).
-const e2eHWindow = "\n\x1b[1;37m📊 Combined Cost History (daily)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.00\n2026-01-06 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.00\n2026-01-07 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.00\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n\x1b[1;37mTotal     \x1b[0m | \x1b[1;37m      $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $9.00\x1b[0m\n\x1b[2mavg $3.00/day · peak $3.00 (2026-01-05)\x1b[0m\n\n"
+const e2eHWindow = "\n\x1b[1;37m📊 Combined Cost History (daily)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m       Pi\x1b[0m | \x1b[1;36m      Amp\x1b[0m | \x1b[1;36m    Droid\x1b[0m | \x1b[1;36m    Goose\x1b[0m | \x1b[1;36m     Kilo\x1b[0m | \x1b[1;36m     Qwen\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.00\n2026-01-06 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.00\n2026-01-07 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.00\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n\x1b[1;37mTotal     \x1b[0m | \x1b[1;37m      $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m   $18.00\x1b[0m\n\x1b[2mavg $6.00/day · peak $6.00 (2026-01-05)\x1b[0m\n\n"
 
 func TestE2EHistoryWindow(t *testing.T) {
 	assertRun(t, []string{"cc", "h", "--since", "2026-01-01", "--until", "2026-01-31"}, 0, e2eCCHWindow, "")
@@ -406,13 +454,13 @@ func TestE2EHistoryWindow(t *testing.T) {
 // The weekly window rolls up to one row labeled with the leading Sunday
 // 2026-01-04, which precedes --since (R2).
 func TestE2EWeeklyWindow(t *testing.T) {
-	want := "\n\x1b[1;37m📊 Combined Cost History (weekly)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-04 |       $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $9.00\n\n"
+	want := "\n\x1b[1;37m📊 Combined Cost History (weekly)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m       Pi\x1b[0m | \x1b[1;36m      Amp\x1b[0m | \x1b[1;36m    Droid\x1b[0m | \x1b[1;36m    Goose\x1b[0m | \x1b[1;36m     Kilo\x1b[0m | \x1b[1;36m     Qwen\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-04 |       $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |    $18.00\n\n"
 	assertRun(t, []string{"wh", "--since", "2026-01-01", "--until", "2026-01-31"}, 0, want, "")
 }
 
 // One-row windows render no divider, Total or footer (§12 mh / cc-mh).
 func TestE2EMonthlyHistory(t *testing.T) {
-	all := "\n\x1b[1;37m📊 Combined Cost History (monthly)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01    |       $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $9.00\n\n"
+	all := "\n\x1b[1;37m📊 Combined Cost History (monthly)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m       Pi\x1b[0m | \x1b[1;36m      Amp\x1b[0m | \x1b[1;36m    Droid\x1b[0m | \x1b[1;36m    Goose\x1b[0m | \x1b[1;36m     Kilo\x1b[0m | \x1b[1;36m     Qwen\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01    |       $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |     $1.50 |    $18.00\n\n"
 	assertRun(t, []string{"mh"}, 0, all, "")
 
 	cc := "\n\x1b[1;37m📊 Claude Code (monthly)\x1b[0m\n\n\x1b[1;36mDate        \x1b[0m | \x1b[1;36m         Input\x1b[0m | \x1b[1;36m        Output\x1b[0m | \x1b[1;36m   Cache Write\x1b[0m | \x1b[1;36m    Cache Read\x1b[0m | \x1b[1;36m         Total\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m─────────────|────────────────|────────────────|────────────────|────────────────|────────────────|──────────\x1b[0m\n2026-01      |          9,000 |          1,200 |          3,000 |         60,000 |         73,200 |     $1.50\n\n"
@@ -430,14 +478,14 @@ func TestE2EHistoryCappedEmpty(t *testing.T) {
 
 func TestE2EHistoryJSON(t *testing.T) {
 	assertRun(t, []string{"h", "--json"}, 0,
-		"{\n  \"Claude Code\": [],\n  \"Codex\": [],\n  \"OpenCode\": [],\n  \"Gemini\": [],\n  \"Copilot\": [],\n  \"Kimi\": []\n}\n", "")
+		"{\n  \"Claude Code\": [],\n  \"Codex\": [],\n  \"OpenCode\": [],\n  \"Gemini\": [],\n  \"Copilot\": [],\n  \"Kimi\": [],\n  \"Pi\": [],\n  \"Amp\": [],\n  \"Droid\": [],\n  \"Goose\": [],\n  \"Kilo\": [],\n  \"Qwen\": []\n}\n", "")
 	assertRun(t, []string{"cc", "mh", "--json"}, 0,
 		"[\n  {\n    \"label\": \"2026-01\",\n    \"totalCost\": 1.5,\n    \"inputTokens\": 9000,\n    \"outputTokens\": 1200,\n    \"cacheCreationTokens\": 3000,\n    \"cacheReadTokens\": 60000,\n    \"totalTokens\": 73200\n  }\n]\n", "")
 }
 
 func TestE2EHistoryCSV(t *testing.T) {
 	assertRun(t, []string{"h", "--csv"}, 0,
-		"date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,total\n", "")
+		"date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,Pi,Amp,Droid,Goose,Kilo,Qwen,total\n", "")
 	assertRun(t, []string{"cc", "mh", "--csv"}, 0,
 		"date,input,output,cache_write,cache_read,total,cost\n2026-01,9000,1200,3000,60000,73200,1.50\n", "")
 	// Snapshot CSV empties (the placeholder corpus never matches today).
@@ -447,7 +495,7 @@ func TestE2EHistoryCSV(t *testing.T) {
 
 func TestE2EHistoryMarkdown(t *testing.T) {
 	assertRun(t, []string{"h", "--md"}, 0,
-		"## Combined Cost History (daily, last 3 months)\n\n| Date | Claude Code | Codex | OpenCode | Gemini | Copilot | Kimi | Cost |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n\n", "")
+		"## Combined Cost History (daily, last 3 months)\n\n| Date | Claude Code | Codex | OpenCode | Gemini | Copilot | Kimi | Pi | Amp | Droid | Goose | Kilo | Qwen | Cost |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n\n", "")
 	assertRun(t, []string{"cc", "mh", "--md"}, 0,
 		"## Claude Code (monthly)\n\n| Date | Input | Output | Cache Write | Cache Read | Total | Cost |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| 2026-01 | 9,000 | 1,200 | 3,000 | 60,000 | 73,200 | $1.50 |\n\n", "")
 	assertRun(t, []string{"--md"}, 0,
@@ -543,9 +591,9 @@ func TestE2ESingleByMachineUserAll(t *testing.T) {
 const e2eMultiCCHWindow = "\n\x1b[1;37m📊 Claude Code (daily)\x1b[0m\n\n\x1b[1;36mDate        \x1b[0m | \x1b[1;36m         Input\x1b[0m | \x1b[1;36m        Output\x1b[0m | \x1b[1;36m   Cache Write\x1b[0m | \x1b[1;36m    Cache Read\x1b[0m | \x1b[1;36m         Total\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m─────────────|────────────────|────────────────|────────────────|────────────────|────────────────|──────────\x1b[0m\n2026-01-05   |          3,000 |            400 |          1,000 |         20,000 |         24,400 |     $0.50\n2026-01-06   |          6,000 |            800 |          2,000 |         40,000 |         48,800 |     $1.15\n2026-01-07   |          3,000 |            400 |          1,000 |         20,000 |         24,400 |     $0.50\n\x1b[2m─────────────|────────────────|────────────────|────────────────|────────────────|────────────────|──────────\x1b[0m\n\x1b[1;37mTotal       \x1b[0m | \x1b[1;37m        12,000\x1b[0m | \x1b[1;37m         1,600\x1b[0m | \x1b[1;37m         4,000\x1b[0m | \x1b[1;37m        80,000\x1b[0m | \x1b[1;37m        97,600\x1b[0m | \x1b[1;37m    $2.15\x1b[0m\n\x1b[2mavg $0.72/day · peak $1.15 (2026-01-06)\x1b[0m\n\n"
 
 // The populated multi-mode all-tools window (`h --since --until` against the
-// seed): the merged cc column, codex's other-box 01-07 sum, and the $9.95
+// seed): the merged cc column, codex's other-box 01-07 sum, and the $18.95
 // grand total.
-const e2eMultiHWindow = "\n\x1b[1;37m📊 Combined Cost History (daily)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.00\n2026-01-06 |       $1.15 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.65\n2026-01-07 |       $0.50 |     $0.80 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.30\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n\x1b[1;37mTotal     \x1b[0m | \x1b[1;37m      $2.15\x1b[0m | \x1b[1;37m    $1.80\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $9.95\x1b[0m\n\x1b[2mavg $3.32/day · peak $3.65 (2026-01-06)\x1b[0m\n\n"
+const e2eMultiHWindow = "\n\x1b[1;37m📊 Combined Cost History (daily)\x1b[0m\n\n\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m | \x1b[1;36m    Codex\x1b[0m | \x1b[1;36m OpenCode\x1b[0m | \x1b[1;36m   Gemini\x1b[0m | \x1b[1;36m  Copilot\x1b[0m | \x1b[1;36m     Kimi\x1b[0m | \x1b[1;36m       Pi\x1b[0m | \x1b[1;36m      Amp\x1b[0m | \x1b[1;36m    Droid\x1b[0m | \x1b[1;36m    Goose\x1b[0m | \x1b[1;36m     Kilo\x1b[0m | \x1b[1;36m     Qwen\x1b[0m | \x1b[1;36m     Cost\x1b[0m\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.00\n2026-01-06 |       $1.15 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.65\n2026-01-07 |       $0.50 |     $0.80 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.30\n\x1b[2m───────────|─────────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|───────────|──────────\x1b[0m\n\x1b[1;37mTotal     \x1b[0m | \x1b[1;37m      $2.15\x1b[0m | \x1b[1;37m    $1.80\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m    $1.50\x1b[0m | \x1b[1;37m   $18.95\x1b[0m\n\x1b[2mavg $6.32/day · peak $6.65 (2026-01-06)\x1b[0m\n\n"
 
 // loggedCalls returns the argv of every invocation of tool logged at path.
 func loggedCalls(t *testing.T, path, tool string) [][]string {
@@ -631,8 +679,8 @@ func TestE2ESingleUserWarnsAndRenders(t *testing.T) {
 	assertRun(t, []string{"-u", "other-user"}, 0,
 		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
 		"Warning: -u flag requires multi mode — ignoring.\n")
-	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-		t.Errorf("ccusage calls = %v, want six (one per tool)", calls)
+	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 12 {
+		t.Errorf("ccusage calls = %v, want twelve (one per tool)", calls)
 	}
 }
 
@@ -652,8 +700,8 @@ func TestE2EEnvRepoAutoClone(t *testing.T) {
 	if want := [][]string{{"clone", harness.MetricsRepoURL, dir}}; !reflect.DeepEqual(calls, want) {
 		t.Errorf("git calls = %v, want %v", calls, want)
 	}
-	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-		t.Errorf("ccusage calls = %v, want six", calls)
+	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 12 {
+		t.Errorf("ccusage calls = %v, want twelve", calls)
 	}
 	// A successful clone clears the marker and leaves the config multi.
 	if _, err := os.Stat(filepath.Join(home, ".tu", ".clone-failed")); !os.IsNotExist(err) {
@@ -906,7 +954,7 @@ func assertDayFile(t *testing.T, path, label, cost string) {
 func assertSyncedTree(t *testing.T, home string) {
 	t.Helper()
 	machineDir := filepath.Join(home, ".tu", "metrics_repo", "harness-user", "2026", "harness-machine")
-	for _, tool := range []string{"cc", "codex", "oc", "gemini", "copilot", "kimi"} {
+	for _, tool := range []string{"cc", "codex", "oc", "gemini", "copilot", "kimi", "pi", "amp", "droid", "goose", "kilo", "qwen"} {
 		for _, day := range []string{"2026-01-05", "2026-01-06", "2026-01-07"} {
 			if tool == "cc" && day == "2026-01-06" {
 				continue // never-shrunk, asserted below
@@ -928,9 +976,9 @@ func assertSyncedTree(t *testing.T, home string) {
 }
 
 // syncDryRunReport is the byte-exact `sync --dry-run` stdout on a staged multi
-// home (node oracle, captured 2026-09-17); only the commit-message date moves.
+// home; only the commit-message date moves.
 func syncDryRunReport(now time.Time) string {
-	return "Would write 17 day-file(s) under ~/.tu/metrics_repo/harness-user/:\n" +
+	return "Would write 35 day-file(s) under ~/.tu/metrics_repo/harness-user/:\n" +
 		"  2026/harness-machine/cc-2026-01-05.jsonl  $0.50  (update: $0.25 → $0.50)\n" +
 		"  2026/harness-machine/cc-2026-01-07.jsonl  $0.50  (new)\n" +
 		"  2026/harness-machine/codex-2026-01-05.jsonl  $0.50  (new)\n" +
@@ -948,6 +996,24 @@ func syncDryRunReport(now time.Time) string {
 		"  2026/harness-machine/kimi-2026-01-05.jsonl  $0.50  (new)\n" +
 		"  2026/harness-machine/kimi-2026-01-06.jsonl  $0.50  (new)\n" +
 		"  2026/harness-machine/kimi-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/pi-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/pi-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/pi-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/amp-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/amp-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/amp-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/droid-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/droid-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/droid-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/goose-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/goose-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/goose-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/kilo-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/kilo-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/kilo-2026-01-07.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/qwen-2026-01-05.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/qwen-2026-01-06.jsonl  $0.50  (new)\n" +
+		"  2026/harness-machine/qwen-2026-01-07.jsonl  $0.50  (new)\n" +
 		"Would skip 1 file(s) (never-shrink guard):\n" +
 		"  2026/harness-machine/cc-2026-01-06.jsonl  incoming $0.50 < existing $0.75\n" +
 		"Would commit: \"# harness-user: update " + now.UTC().Format("2006-01-02") + "\", then pull --rebase origin main, then push\n" +
@@ -1023,8 +1089,8 @@ func TestE2ESyncDryRunReportsFetchedDays(t *testing.T) {
 		t.Errorf("report did not cover only the fetched days:\n%s", report)
 	}
 	calls := loggedCalls(t, log, "ccusage")
-	if len(calls) != 6 {
-		t.Errorf("dry run made %d ccusage calls, want 6", len(calls))
+	if len(calls) != 12 {
+		t.Errorf("dry run made %d ccusage calls, want 12", len(calls))
 	}
 	for _, call := range calls {
 		if len(call) != 5 || !reflect.DeepEqual(call[1:], []string{"daily", "--json", "--since", "20260106"}) {
@@ -1066,8 +1132,8 @@ func TestE2ESyncLive(t *testing.T) {
 			if calls := gitCalls(t, log); !reflect.DeepEqual(calls, want) {
 				t.Errorf("git calls = %v, want %v", calls, want)
 			}
-			if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-				t.Errorf("ccusage calls = %v, want six (one per tool)", calls)
+			if calls := loggedCalls(t, log, "ccusage"); len(calls) != 12 {
+				t.Errorf("ccusage calls = %v, want twelve (one per tool)", calls)
 			}
 			assertSyncedTree(t, home)
 		})
@@ -1204,8 +1270,8 @@ func TestE2ESyncFlagMulti(t *testing.T) {
 	assertRun(t, []string{"--sync"}, 0,
 		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
 		"syncing metrics... synced.\n")
-	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-		t.Errorf("ccusage calls = %v, want only the six sync fetches", calls)
+	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 12 {
+		t.Errorf("ccusage calls = %v, want only the twelve sync fetches", calls)
 	}
 	dir := filepath.Join(home, ".tu", "metrics_repo")
 	want := [][]string{
@@ -1224,7 +1290,7 @@ func TestE2ESyncFlagReplaysFetchWarnings(t *testing.T) {
 	stageVariant(t, "multi")
 	t.Setenv(nowEnvVar, "2026-01-08T12:00:00")
 	dir := filepath.Join(t.TempDir(), harness.PlaceholderAlias)
-	if err := harness.WritePlaceholders(dir, []string{"claude", "opencode", "gemini", "copilot", "kimi"}); err != nil {
+	if err := harness.WritePlaceholders(dir, []string{"claude", "opencode", "gemini", "copilot", "kimi", "pi", "amp", "droid", "goose", "kilo", "qwen"}); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("TUDIFF_FIXTURES", dir)
@@ -1239,8 +1305,8 @@ func TestE2ESyncFlagReplaysFetchWarnings(t *testing.T) {
 	assertRun(t, []string{"--sync"}, 0,
 		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
 		"syncing metrics... "+warning+"synced.\n"+warning)
-	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 6 {
-		t.Errorf("ccusage calls = %v, want only the six sync fetches", calls)
+	if calls := loggedCalls(t, log, "ccusage"); len(calls) != 12 {
+		t.Errorf("ccusage calls = %v, want only the twelve sync fetches", calls)
 	}
 }
 
@@ -1253,8 +1319,8 @@ func TestE2ESyncFlagFreshFetchesAgain(t *testing.T) {
 		"\n\x1b[1;37m📊 Combined Usage (daily)\x1b[0m\n\n  No usage\n\n",
 		"syncing metrics... synced.\n")
 	calls := loggedCalls(t, log, "ccusage")
-	if want := []string{"claude", "daily", "--json"}; len(calls) != 7 || !reflect.DeepEqual(calls[6], want) {
-		t.Errorf("ccusage calls = %v, want six sync fetches and a full scan for Claude Code", calls)
+	if want := []string{"claude", "daily", "--json"}; len(calls) != 13 || !reflect.DeepEqual(calls[12], want) {
+		t.Errorf("ccusage calls = %v, want twelve sync fetches and a full scan for Claude Code", calls)
 	}
 }
 
@@ -1445,10 +1511,10 @@ func TestE2EWatchUsesStoredCutoffUnlessFresh(t *testing.T) {
 			}
 			calls := loggedCalls(t, log, "ccusage")
 			if tc.flag == "--sync" {
-				if len(calls) != 8 {
-					t.Fatalf("ccusage calls = %v, want six sync fetches and two watch fetches", calls)
+				if len(calls) != 14 {
+					t.Fatalf("ccusage calls = %v, want twelve sync fetches and two watch fetches", calls)
 				}
-				calls = calls[6:]
+				calls = calls[12:]
 			}
 			if !reflect.DeepEqual(calls, [][]string{tc.argv, tc.argv}) {
 				t.Errorf("watch ccusage calls = %v, want two calls with %v", calls, tc.argv)

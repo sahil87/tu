@@ -35,7 +35,9 @@ var sourceAliases = map[string]string{"co": "codex", "gem": "gemini", "cop": "co
 var knownSources = map[string]bool{
 	"cc": true, "codex": true, "co": true, "oc": true,
 	"gemini": true, "gem": true, "copilot": true, "cop": true,
-	"kimi": true, "ki": true, "all": true,
+	"kimi": true, "ki": true, "pi": true, "amp": true,
+	"droid": true, "goose": true, "kilo": true, "qwen": true,
+	"all": true,
 }
 
 // nonDataCommands are the first-positional non-data tokens (dispatched before

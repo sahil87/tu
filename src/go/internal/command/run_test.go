@@ -194,7 +194,10 @@ func TestRunResultStats(t *testing.T) {
 	if res.TotalCost != 1.0 || res.TotalTokens != 48800 {
 		t.Errorf("stats = %v cost / %v tokens, want 1.0 / 48800", res.TotalCost, res.TotalTokens)
 	}
-	wantMap := map[string]float64{"Claude Code": 0.5, "Codex": 0.5, "OpenCode": 0, "Gemini": 0, "Copilot": 0, "Kimi": 0}
+	wantMap := map[string]float64{
+		"Claude Code": 0.5, "Codex": 0.5, "OpenCode": 0, "Gemini": 0, "Copilot": 0, "Kimi": 0,
+		"Pi": 0, "Amp": 0, "Droid": 0, "Goose": 0, "Kilo": 0, "Qwen": 0,
+	}
 	if !reflect.DeepEqual(res.CostByItem, wantMap) {
 		t.Errorf("CostByItem = %v, want %v", res.CostByItem, wantMap)
 	}
@@ -374,17 +377,17 @@ func TestRunHistoryAllToolsWindow(t *testing.T) {
 	for _, want := range []string{
 		"\x1b[1;37m📊 Combined Cost History (daily)\x1b[0m",
 		"\x1b[1;36mDate      \x1b[0m | \x1b[1;36mClaude Code\x1b[0m",
-		"2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $3.00",
-		"\x1b[2mavg $3.00/day · peak $3.00 (2026-01-05)\x1b[0m",
+		"2026-01-05 |       $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $0.50 |     $6.00",
+		"\x1b[2mavg $6.00/day · peak $6.00 (2026-01-05)\x1b[0m",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("pivot lines missing %q:\n%s", want, joined)
 		}
 	}
-	if res.TotalCost != 9.0 {
-		t.Errorf("TotalCost = %v, want 9.0", res.TotalCost)
+	if res.TotalCost != 18.0 {
+		t.Errorf("TotalCost = %v, want 18.0", res.TotalCost)
 	}
-	if res.CostByItem["Kimi:2026-01-07"] != 0.5 || res.CostByItem["total:2026-01-07"] != 3.0 {
+	if res.CostByItem["Kimi:2026-01-07"] != 0.5 || res.CostByItem["Pi:2026-01-07"] != 0.5 || res.CostByItem["total:2026-01-07"] != 6.0 {
 		t.Errorf("CostByItem = %v", res.CostByItem)
 	}
 }
@@ -408,7 +411,7 @@ func TestRunHistoryWindowBeforeRollUp(t *testing.T) {
 	if !strings.Contains(joined, "2026-01-04 |") {
 		t.Errorf("missing the leading Sunday row 2026-01-04:\n%s", joined)
 	}
-	if !strings.Contains(joined, "|     $9.00") {
+	if !strings.Contains(joined, "|    $18.00") {
 		t.Errorf("the single week sums the three days:\n%s", joined)
 	}
 }
@@ -468,13 +471,13 @@ func TestRunHistoryFormats(t *testing.T) {
 	})
 
 	t.Run("json all empty", func(t *testing.T) {
-		// The cap floors the window past the placeholder corpus: six empty arrays.
+		// The cap floors the window past the placeholder corpus: twelve empty arrays.
 		f := &fakeFetcher{byTool: placeholderCorpus()}
 		res, err := Run(context.Background(), Request{Display: History, Format: JSON, Flags: Flags{Interval: 10}}, singleCfg, historyDeps(f, 80))
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "{\n  \"Claude Code\": [],\n  \"Codex\": [],\n  \"OpenCode\": [],\n  \"Gemini\": [],\n  \"Copilot\": [],\n  \"Kimi\": []\n}"
+		want := "{\n  \"Claude Code\": [],\n  \"Codex\": [],\n  \"OpenCode\": [],\n  \"Gemini\": [],\n  \"Copilot\": [],\n  \"Kimi\": [],\n  \"Pi\": [],\n  \"Amp\": [],\n  \"Droid\": [],\n  \"Goose\": [],\n  \"Kilo\": [],\n  \"Qwen\": []\n}"
 		if got := strings.Join(res.Lines, "\n"); got != want {
 			t.Errorf("json =\n%s\nwant:\n%s", got, want)
 		}
@@ -500,7 +503,7 @@ func TestRunHistoryFormats(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,total"}
+		want := []string{"date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,Pi,Amp,Droid,Goose,Kilo,Qwen,total"}
 		if !reflect.DeepEqual(res.Lines, want) {
 			t.Errorf("csv = %q, want %q", res.Lines, want)
 		}
@@ -566,12 +569,12 @@ func TestRunHistoryTokenMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	joined := strings.Join(res.Lines, "\n")
-	for _, want := range []string{"📊 Combined Token History (daily)", "   Tokens\x1b[0m", "24,400", "avg 146,400/day"} {
+	for _, want := range []string{"📊 Combined Token History (daily)", "   Tokens\x1b[0m", "24,400", "avg 292,800/day"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("token pivot missing %q:\n%s", want, joined)
 		}
 	}
-	if res.CostByItem["total:2026-01-05"] != 146400 {
+	if res.CostByItem["total:2026-01-05"] != 292800 {
 		t.Errorf("token-valued CostByItem = %v", res.CostByItem)
 	}
 }
@@ -869,8 +872,12 @@ func TestRunMultiRepoOnlyPaths(t *testing.T) {
 		wantCalls := []string{
 			"harness-user/cc", "harness-user/codex", "harness-user/oc",
 			"harness-user/gemini", "harness-user/copilot", "harness-user/kimi",
+			"harness-user/pi", "harness-user/amp", "harness-user/droid",
+			"harness-user/goose", "harness-user/kilo", "harness-user/qwen",
 			"other-user/cc", "other-user/codex", "other-user/oc",
 			"other-user/gemini", "other-user/copilot", "other-user/kimi",
+			"other-user/pi", "other-user/amp", "other-user/droid",
+			"other-user/goose", "other-user/kilo", "other-user/qwen",
 		}
 		if !reflect.DeepEqual(repo.calls, wantCalls) {
 			t.Errorf("repo calls = %v, want %v", repo.calls, wantCalls)

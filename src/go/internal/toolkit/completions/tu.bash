@@ -9,7 +9,7 @@ _tu_complete() {
   prev="${COMP_WORDS[COMP_CWORD-1]}"
 
   local non_data_subcommands="help init-conf init-metrics sync status update shell-init skill"
-  local sources="cc codex co oc gemini gem copilot cop kimi ki all"
+  local sources="cc codex co oc gemini gem copilot cop kimi ki pi amp droid goose kilo qwen all"
   local periods="d w m daily weekly monthly"
   local display="h history dh wh mh lb lbh"
   local long_flags="--json --csv --md --since --until --full --metric --top --sync --dry-run --fresh --watch --interval --user --by-machine --skip-brew-update --no-color --no-rain --version --help"

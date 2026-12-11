@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "oracle": "bin/tu",
-  "oracle_version": "v0.12.4-3-g1b4ccf1",
+  "oracle_version": "v0.12.7-1-g12853b7",
   "node_version": "",
-  "captured_at": "2026-12-05T03:34:32Z",
+  "captured_at": "2026-12-11T08:17:56Z",
   "now": "2026-09-25T12:00:00",
   "script": "util-linux",
   "platform": "linux/amd64",

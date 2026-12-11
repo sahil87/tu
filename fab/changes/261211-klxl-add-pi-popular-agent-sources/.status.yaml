@@ -1,0 +1,58 @@
+id: klxl
+name: 261211-klxl-add-pi-popular-agent-sources
+created: 2026-12-11T08:05:48Z
+created_by: sahil-noon
+change_type: feat
+issues: []
+progress:
+    intake: done
+    apply: done
+    review: done
+    hydrate: done
+    ship: done
+    review-pr: pending
+plan:
+    generated: true
+    task_count: 5
+    acceptance_count: 15
+    acceptance_completed: 15
+confidence:
+    certain: 5
+    confident: 0
+    tentative: 0
+    unresolved: 0
+    score: 5.0
+    fuzzy: true
+    dimensions:
+        signal: 91.0
+        reversibility: 90.0
+        competence: 94.0
+        disambiguation: 94.0
+stage_metrics:
+    intake: {started_at: "2026-12-11T08:05:48Z", driver: fab-proceed, iterations: 1, completed_at: "2026-12-11T08:09:05Z", first_started_at: "2026-12-11T08:05:48Z", active_s: 155}
+    apply: {started_at: "2026-12-11T08:09:05Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:19:21Z", first_started_at: "2026-12-11T08:09:05Z", active_s: 616}
+    review: {started_at: "2026-12-11T08:19:21Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:24:25Z", first_started_at: "2026-12-11T08:19:21Z", active_s: 304}
+    hydrate: {started_at: "2026-12-11T08:24:25Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:26:58Z", first_started_at: "2026-12-11T08:24:25Z", active_s: 153}
+    ship: {started_at: "2026-12-11T08:26:58Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-11T08:28:50Z", first_started_at: "2026-12-11T08:26:58Z", active_s: 112}
+prs:
+    - https://github.com/sahil87/tu/pull/119
+change_type_source: explicit
+base_branch: main
+true_impact:
+    added: 9695
+    deleted: 323
+    net: 9372
+    excluding:
+        added: 183
+        deleted: 62
+        net: 121
+    tests:
+        added: 146
+        deleted: 47
+        net: 99
+    computed_at: "2026-12-11T08:28:50Z"
+    computed_at_stage: ship
+summary: Add pi, amp, droid, goose, kilo, and qwen to tu's tool registry (12 tools total)
+# base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
+# true_impact: lazily created on first stage-finish that computes it (no placeholder here).
+last_updated: 2026-12-11T08:28:50Z

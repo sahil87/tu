@@ -21,9 +21,8 @@ import (
 // CaptureTimeout bounds a single ccusage cell invocation.
 const CaptureTimeout = 120 * time.Second
 
-// DefaultSources are the six ccusage subcommands tu uses, in the retired
-// TypeScript implementation's registry order.
-var DefaultSources = []string{"claude", "codex", "opencode", "gemini", "copilot", "kimi"}
+// DefaultSources are the twelve ccusage subcommands tu uses, in registry order.
+var DefaultSources = []string{"claude", "codex", "opencode", "gemini", "copilot", "kimi", "pi", "amp", "droid", "goose", "kilo", "qwen"}
 
 // CaptureOptions parameterizes one Capture run. Zero values default as
 // documented per field.

@@ -23,6 +23,12 @@ complete -c tu -n '__fish_use_subcommand' -a 'copilot' -d 'Copilot'
 complete -c tu -n '__fish_use_subcommand' -a 'cop' -d 'Copilot (alias)'
 complete -c tu -n '__fish_use_subcommand' -a 'kimi' -d 'Kimi'
 complete -c tu -n '__fish_use_subcommand' -a 'ki' -d 'Kimi (alias)'
+complete -c tu -n '__fish_use_subcommand' -a 'pi' -d 'Pi'
+complete -c tu -n '__fish_use_subcommand' -a 'amp' -d 'Amp'
+complete -c tu -n '__fish_use_subcommand' -a 'droid' -d 'Droid'
+complete -c tu -n '__fish_use_subcommand' -a 'goose' -d 'Goose'
+complete -c tu -n '__fish_use_subcommand' -a 'kilo' -d 'Kilo'
+complete -c tu -n '__fish_use_subcommand' -a 'qwen' -d 'Qwen'
 complete -c tu -n '__fish_use_subcommand' -a 'all' -d 'all tools (default)'
 
 # Periods + display (any positional)

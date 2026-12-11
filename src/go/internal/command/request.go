@@ -88,7 +88,7 @@ const ShortUsage = "Usage: tu [source] [period] [display]\n\n  tu               
 // console.log appends exactly one newline).
 const FullHelp = `Usage: tu [source] [period] [display]
 
-Sources: cc (Claude Code), codex/co (Codex), oc (OpenCode), gemini/gem (Gemini), copilot/cop (Copilot), kimi/ki (Kimi), all (default)
+Sources: cc (Claude Code), codex/co (Codex), oc (OpenCode), gemini/gem (Gemini), copilot/cop (Copilot), kimi/ki (Kimi), pi (Pi), amp (Amp), droid (Droid), goose (Goose), kilo (Kilo), qwen (Qwen), all (default)
 Periods: d/daily (default), w/weekly, m/monthly
 Display: (bare) = snapshot, h/history = history, lb = leaderboard, lbh = leaderboard history
 Combined: dh (daily history), wh (weekly history), mh (monthly history)

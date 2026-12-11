@@ -31,6 +31,12 @@ func TestInvocationMetadata(t *testing.T) {
 		"gemini":  {prefixArgs: []string{"gemini"}, labelKey: "date"},
 		"copilot": {prefixArgs: []string{"copilot"}, labelKey: "date"},
 		"kimi":    {prefixArgs: []string{"kimi"}, labelKey: "date"},
+		"pi":      {prefixArgs: []string{"pi"}, labelKey: "date"},
+		"amp":     {prefixArgs: []string{"amp"}, labelKey: "date"},
+		"droid":   {prefixArgs: []string{"droid"}, labelKey: "date"},
+		"goose":   {prefixArgs: []string{"goose"}, labelKey: "date"},
+		"kilo":    {prefixArgs: []string{"kilo"}, labelKey: "date"},
+		"qwen":    {prefixArgs: []string{"qwen"}, labelKey: "date"},
 	}
 	for key, w := range want {
 		got, ok := invocations[key]

@@ -419,7 +419,13 @@ Pretty-printed with two-space indentation, trailing newline. The exact key rules
   "OpenCode": [],
   "Gemini": [],
   "Copilot": [],
-  "Kimi": []
+  "Kimi": [],
+  "Pi": [],
+  "Amp": [],
+  "Droid": [],
+  "Goose": [],
+  "Kilo": [],
+  "Qwen": []
 }
 ```
 
@@ -514,7 +520,7 @@ The `--help` text is a fixed external surface. This block is a verbatim copy of 
 ```
 Usage: tu [source] [period] [display]
 
-Sources: cc (Claude Code), codex/co (Codex), oc (OpenCode), gemini/gem (Gemini), copilot/cop (Copilot), kimi/ki (Kimi), all (default)
+Sources: cc (Claude Code), codex/co (Codex), oc (OpenCode), gemini/gem (Gemini), copilot/cop (Copilot), kimi/ki (Kimi), pi (Pi), amp (Amp), droid (Droid), goose (Goose), kilo (Kilo), qwen (Qwen), all (default)
 Periods: d/daily (default), w/weekly, m/monthly
 Display: (bare) = snapshot, h/history = history, lb = leaderboard, lbh = leaderboard history
 Combined: dh (daily history), wh (weekly history), mh (monthly history)
@@ -604,9 +610,9 @@ date,input,output,cache_write,cache_read,total,cost
 **All-tools history** (every registry column, positional; no Total row):
 
 ```
-date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,total
-2026-07-01,201.46,0.00,0.00,0.00,0.00,0.00,201.46
-2026-09-16,4.94,0.00,0.00,0.00,0.00,26.49,31.43
+date,Claude Code,Codex,OpenCode,Gemini,Copilot,Kimi,Pi,Amp,Droid,Goose,Kilo,Qwen,total
+2026-07-01,201.46,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,201.46
+2026-09-16,4.94,0.00,0.00,0.00,0.00,26.49,0.00,0.00,0.00,0.00,0.00,0.00,31.43
 ```
 
 **Machine columns** (`--by-machine`): `machine_{name}_cost` columns appended after `cost`, alphabetical by name; under `-u all` the names are user names:

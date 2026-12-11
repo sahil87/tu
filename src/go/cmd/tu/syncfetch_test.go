@@ -57,13 +57,15 @@ func TestSyncDisplayFetchAllOverlapsUncoveredTools(t *testing.T) {
 	reusedWarning := &source.Error{Tool: "gemini", Kind: source.KindExec}
 	liveWarning := &source.Error{Tool: "oc", Kind: source.KindExec}
 
-	const wantFallbacks = 4
+	const wantFallbacks = 10
 	var started atomic.Int32
 	ready := make(chan struct{})
 	display := syncDisplaySource{
 		argsByTool: map[string][]string{
 			"cc": cutoff, "codex": cutoff, "oc": cutoff,
 			"gemini": cutoff, "copilot": cutoff, "kimi": cutoff,
+			"pi": cutoff, "amp": cutoff, "droid": cutoff,
+			"goose": cutoff, "kilo": cutoff, "qwen": cutoff,
 		},
 		records:  []fact.Record{reusedRecord},
 		warnings: []*source.Error{reusedWarning},
@@ -93,6 +95,12 @@ func TestSyncDisplayFetchAllOverlapsUncoveredTools(t *testing.T) {
 		{Tool: "codex", Date: "2026-01-05"},
 		{Tool: "copilot", Date: "2026-01-05"},
 		{Tool: "kimi", Date: "2026-01-05"},
+		{Tool: "pi", Date: "2026-01-05"},
+		{Tool: "amp", Date: "2026-01-05"},
+		{Tool: "droid", Date: "2026-01-05"},
+		{Tool: "goose", Date: "2026-01-05"},
+		{Tool: "kilo", Date: "2026-01-05"},
+		{Tool: "qwen", Date: "2026-01-05"},
 	}
 	if !slices.Equal(records, wantRecords) {
 		t.Errorf("records = %v, want %v in registry order", records, wantRecords)

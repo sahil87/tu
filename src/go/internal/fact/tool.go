@@ -4,8 +4,8 @@ package fact
 // Adapter-specific data (how a source is driven for the tool) lives in the
 // adapter, keyed by Key.
 type Tool struct {
-	Key  string // cc, codex, oc, gemini, copilot, kimi
-	Name string // Claude Code, Codex, OpenCode, Gemini, Copilot, Kimi
+	Key  string // cc, codex, oc, gemini, copilot, kimi, pi, amp, droid, goose, kilo, qwen
+	Name string // Claude Code, Codex, OpenCode, Gemini, Copilot, Kimi, Pi, Amp, Droid, Goose, Kilo, Qwen
 }
 
 // Tools is the registry in column order (Output Stability: insertion order is
@@ -19,6 +19,12 @@ var Tools = []Tool{
 	{Key: "gemini", Name: "Gemini"},
 	{Key: "copilot", Name: "Copilot"},
 	{Key: "kimi", Name: "Kimi"},
+	{Key: "pi", Name: "Pi"},
+	{Key: "amp", Name: "Amp"},
+	{Key: "droid", Name: "Droid"},
+	{Key: "goose", Name: "Goose"},
+	{Key: "kilo", Name: "Kilo"},
+	{Key: "qwen", Name: "Qwen"},
 }
 
 // Lookup returns the tool with the given registry key.
