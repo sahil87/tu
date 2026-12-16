@@ -1,6 +1,6 @@
 ---
 type: memory
-description: The toolkit-standards conformance posture — the constitution's Toolkit Standards article, the version-pinned audit rule, the audited-standards ledger, and the shll v0.1.32 clause-by-clause audit of the five toolkit surfaces (help-dump, update, shell-init, skill, version) with frozen-surface findings S1 and V1.
+description: The toolkit-standards conformance posture — the constitution's Toolkit Standards article, the version-pinned audit rule, the audited-standards ledger, and the clause-by-clause audit of the five toolkit surfaces (help-dump, update, shell-init, skill, version) with frozen-surface findings S1 and V1.
 ---
 
 # Standards Audit
@@ -18,16 +18,16 @@ tu is a member of the shll toolkit, and its constitution binds every change to t
 - The standards are versioned with the shll release, so a conformance audit MUST pin the shll version it ran against (rdo3).
 
 ### Requirement: Audited-standards ledger
-- Audited standards to date: `principles`, `help-dump`, `readme-extraction`, `skill` against shll v0.0.23, 2026-07-18 (rdo3); the `skill` standard adopted per 260717-uch0 — see [skill-bundle](/toolkit/skill-bundle.md); `update`, `version`, `shell-init` against shll v0.0.23+, 2026-07-20 (ba5w); `readme-extraction` rule 1 re-audited against shll v0.1.31, sahil87/shll#98 (v2cu); the five toolkit surfaces — `help-dump`, `update`, `shell-init`, `skill`, `version` — audited against **shll v0.1.32**, 2026-09-17 (vcur).
+- Audited standards to date: `principles`, `help-dump`, `readme-extraction`, `skill` against shll v0.0.23, 2026-07-18 (rdo3); the `skill` standard adopted per 260717-uch0 — see [skill-bundle](/toolkit/skill-bundle.md); `update`, `version`, `shell-init` against shll v0.0.23+, 2026-07-20 (ba5w); `readme-extraction` rule 1 re-audited against shll v0.1.31, sahil87/shll#98 (v2cu); the five toolkit surfaces — `help-dump`, `update`, `shell-init`, `skill`, `version` — audited against **shll v0.1.32**, 2026-09-17 (vcur); `update` re-audited against **shll v0.3.10** (Option 2 direct installs, delegation to `shll update tu`, and release `checksums.txt`), 2026-12-16 (efli).
 - The shll `help-dump` standard's stale "tu exception" prose (describing tu as flag-based with `root.commands: []`) is an upstream shll-repo doc issue, not a tu violation — tu's flat document passes the shape-agnostic invocation contract and checklist and is NOT flattened to match the prose (vcur).
 
-### Requirement: shll v0.1.32 audit of the five toolkit surfaces
-Each surface audits clause by clause against `shll standards <name>` as installed at shll v0.1.32 (2026-09-17):
+### Requirement: Clause-by-clause audit of the five toolkit surfaces
+Each surface audits clause by clause against `shll standards <name>` (`help-dump`, `shell-init`, `skill`, `version` at shll v0.1.32; `update` at shll v0.3.10):
 
 | Standard | Result | Notes |
 |---|---|---|
 | `help-dump` | conformant | the flat document (`commands: []`, full `--help` in `root.text`) is the standard's "tu exception"; the version comes from `-ldflags`, bare — see [version-and-help-dump](/toolkit/version-and-help-dump.md) |
-| `update` | conformant | `HOMEBREW_NO_ASK=1` satisfies the wrapped-subprocess prompt-free MUST; bounds only on the metadata calls (SIGTERM + 10 s grace); `brew upgrade` unbounded — see [update](/toolkit/update.md) |
+| `update` | conformant | delegates up to `shll update tu` for `shll`- and Homebrew-managed installs when `shll` is available, preserves standalone `/Cellar/tu/` Homebrew fallback (`HOMEBREW_NO_ASK=1`, SIGTERM-graceful metadata bounds, unbounded `brew upgrade`), retains `--skip-brew-update` compatibility, and uploads `checksums.txt` on release — see [update](/toolkit/update.md) and [go-release-pipeline](/build/go-release-pipeline.md) (efli) |
 | `shell-init` | conformant | three shells; eval-safe stdout, diagnostics stderr-only, exit 2 on missing/unsupported shell with stdout empty — see [shell-init-and-completions](/toolkit/shell-init-and-completions.md) |
 | `skill` | conformant except one | **Finding S1** below |
 | `version` | conformant | `toolkit.VersionLine` keeps the canonical shape; **Finding V1** below |

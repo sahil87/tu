@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os/exec"
 	"slices"
 	"testing"
 	"time"
@@ -196,17 +197,88 @@ func TestIsBrewInstall(t *testing.T) {
 	}
 }
 
-func TestNotBrewInstallLines(t *testing.T) {
-	want := []string{
-		"tu v0.11.5 was not installed via Homebrew.",
-		"Update manually, or reinstall with: brew install sahil87/tap/tu",
+func TestIsShllInstall(t *testing.T) {
+	cases := []struct {
+		path string
+		want bool
+	}{
+		{"/home/user/.local/share/shll/libexec/tu/0.12.10/tu", true},
+		{"/home/user/.local/share/shll/bin/tu", true},
+		{"/custom/shll/libexec/tu/current/tu", true},
+		{"/shll/bin/tu", true},
+		{"/opt/homebrew/Cellar/tu/0.12.10/bin/tu", false},
+		{"/usr/local/bin/tu", false},
+		{"/home/user/.local/lib/tu-go/tu", false},
+		{"", false},
 	}
-	if got := NotBrewInstallLines("v0.11.5"); !slices.Equal(got, want) {
-		t.Errorf("NotBrewInstallLines = %v, want %v", got, want)
+	for _, c := range cases {
+		if got := IsShllInstall(c.path); got != c.want {
+			t.Errorf("IsShllInstall(%q) = %v, want %v", c.path, got, c.want)
+		}
+	}
+}
+
+func TestShllSiblingBinary(t *testing.T) {
+	cases := []struct {
+		path string
+		want string
+	}{
+		{"/home/user/.local/share/shll/libexec/tu/0.12.10/tu", "/home/user/.local/share/shll/bin/shll"},
+		{"/home/user/.local/share/shll/bin/tu", "/home/user/.local/share/shll/bin/shll"},
+		{"/shll/libexec/tu/0.12.10/tu", "/shll/bin/shll"},
+		{"/opt/homebrew/Cellar/tu/0.12.10/bin/tu", ""},
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := ShllSiblingBinary(c.path); got != c.want {
+			t.Errorf("ShllSiblingBinary(%q) = %q, want %q", c.path, got, c.want)
+		}
+	}
+}
+
+func TestShllCommandShape(t *testing.T) {
+	cmd := shllUpdateCmd(context.Background(), "/home/user/.local/share/shll/bin/shll")
+	want := []string{"/home/user/.local/share/shll/bin/shll", "update", "tu"}
+	if !slices.Equal(cmd.Args, want) {
+		t.Errorf("shllUpdateCmd Args = %v, want %v", cmd.Args, want)
+	}
+}
+
+func TestShllExitCode(t *testing.T) {
+	t.Run("nil error exits 0", func(t *testing.T) {
+		code, uerr := ShllExitCode(nil)
+		if code != 0 || uerr != nil {
+			t.Errorf("ShllExitCode(nil) = (%d, %v), want (0, nil)", code, uerr)
+		}
+	})
+
+	t.Run("exec.ExitError propagates child exit code without duplicate message", func(t *testing.T) {
+		err := exec.Command("sh", "-c", "exit 7").Run()
+		code, uerr := ShllExitCode(err)
+		if code != 7 || uerr != nil {
+			t.Errorf("ShllExitCode(exit 7) = (%d, %v), want (7, nil)", code, uerr)
+		}
+	})
+
+	t.Run("non-ExitError returns exit 1 with UpdateError", func(t *testing.T) {
+		code, uerr := ShllExitCode(errors.New("exec format error"))
+		if code != 1 || uerr == nil || uerr.Message != "Error: failed to run shll update tu: exec format error" {
+			t.Errorf("ShllExitCode(start err) = (%d, %v)", code, uerr)
+		}
+	})
+}
+
+func TestNotManagedInstallLines(t *testing.T) {
+	want := []string{
+		"tu v0.11.5 was not installed via shll or Homebrew.",
+		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh",
+	}
+	if got := NotManagedInstallLines("v0.11.5"); !slices.Equal(got, want) {
+		t.Errorf("NotManagedInstallLines = %v, want %v", got, want)
 	}
 	// An unstamped dev build prints the bare form (A-018).
-	if got := NotBrewInstallLines("dev"); got[0] != "tu dev was not installed via Homebrew." {
-		t.Errorf("NotBrewInstallLines(dev) = %v", got)
+	if got := NotManagedInstallLines("dev"); got[0] != "tu dev was not installed via shll or Homebrew." {
+		t.Errorf("NotManagedInstallLines(dev) = %v", got)
 	}
 }
 

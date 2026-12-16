@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Package the four tu-go release archives into dist/ (binary + vendored ccusage
 # + tu.default.conf per platform, flat — no top-level directory), plus
-# dist/tu-go-SHA256SUMS and a host smoke test.
+# dist/tu-go-SHA256SUMS, dist/checksums.txt, and a host smoke test.
 # Called by: just go-package
 # Requires: just go-build-all (dist/bin/tu-<os>-<arch> for each platform)
 
@@ -11,6 +11,7 @@ PLATFORMS=("darwin/arm64" "darwin/amd64" "linux/arm64" "linux/amd64")
 ASSET_PREFIX="tu-go"
 TARBALL_DIR="dist/ccusage-tarballs"
 SUMS_FILE="dist/${ASSET_PREFIX}-SHA256SUMS"
+CHECKSUMS_FILE="dist/checksums.txt"
 
 # CCUSAGE_VERSION is the sole ccusage pin — read it first, before any download.
 CCUSAGE_VERSION=$(tr -d '[:space:]' < CCUSAGE_VERSION)
@@ -65,9 +66,12 @@ for platform in "${PLATFORMS[@]}"; do
 done
 
 # sha256sum format (two spaces, bare filenames) — the asset dogfood-install
-# verifies against. shasum exists on both macOS and Linux.
+# verifies against (`tu-go-SHA256SUMS`) plus `checksums.txt` (LC_ALL=C sorted)
+# for shll's direct GitHub Release verifier. shasum exists on both macOS and Linux.
 (cd dist && shasum -a 256 "${ASSET_PREFIX}"-darwin-arm64.tar.gz "${ASSET_PREFIX}"-darwin-amd64.tar.gz "${ASSET_PREFIX}"-linux-arm64.tar.gz "${ASSET_PREFIX}"-linux-amd64.tar.gz) > "$SUMS_FILE"
 echo "  $(basename "$SUMS_FILE") written"
+(cd dist && LC_ALL=C shasum -a 256 "${ASSET_PREFIX}"-darwin-amd64.tar.gz "${ASSET_PREFIX}"-darwin-arm64.tar.gz "${ASSET_PREFIX}"-linux-amd64.tar.gz "${ASSET_PREFIX}"-linux-arm64.tar.gz) > "$CHECKSUMS_FILE"
+echo "  $(basename "$CHECKSUMS_FILE") written"
 
 # Member check over all four archives: exactly tu, vendor/ccusage/bin/ccusage,
 # tu.default.conf (directory entries allowed, no top-level directory).

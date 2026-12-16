@@ -3,13 +3,91 @@ package toolkit
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 )
+
+// Shll is the driver seam for delegating `tu update` up to `shll update tu`
+// (mirroring Brew: an injected driver, streams passed through, nothing printed
+// by this package). ShllExec is the real driver; tests use a fake.
+type Shll interface {
+	// LookPath resolves `shll` on PATH.
+	LookPath() (string, error)
+	// Update runs `<shllPath> update tu` with the given streams attached.
+	Update(ctx context.Context, shllPath string, stdin io.Reader, stdout, stderr io.Writer) error
+}
+
+// ShllExec drives the real shll found on PATH.
+type ShllExec struct{}
+
+// LookPath resolves `shll` on PATH.
+func (ShllExec) LookPath() (string, error) {
+	return exec.LookPath("shll")
+}
+
+// Update runs `<shllPath> update tu`, streaming stdio cleanly.
+func (ShllExec) Update(ctx context.Context, shllPath string, stdin io.Reader, stdout, stderr io.Writer) error {
+	cmd := shllUpdateCmd(ctx, shllPath)
+	cmd.Stdin = stdin
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	return cmd.Run()
+}
+
+func shllUpdateCmd(ctx context.Context, shllPath string) *exec.Cmd {
+	return exec.CommandContext(ctx, shllPath, "update", "tu")
+}
+
+// IsShllInstall reports whether the symlink-resolved executable path lives
+// under a shll-managed tree (`shll/libexec/` or `shll/bin/`).
+func IsShllInstall(resolvedExe string) bool {
+	slash := filepath.ToSlash(resolvedExe)
+	return strings.Contains(slash, "/shll/libexec/") || strings.Contains(slash, "/shll/bin/")
+}
+
+// ShllSiblingBinary derives `<prefix>/shll/bin/shll` from a shll-managed
+// executable path so `tu update` invoked by absolute path without shll/bin on
+// PATH can still locate its sibling shll binary. Returns "" for non-shll paths.
+func ShllSiblingBinary(resolvedExe string) string {
+	slash := filepath.ToSlash(resolvedExe)
+	for _, marker := range []string{"/shll/libexec/", "/shll/bin/"} {
+		if idx := strings.Index(slash, marker); idx >= 0 {
+			return filepath.FromSlash(slash[:idx] + "/shll/bin/shll")
+		}
+	}
+	return ""
+}
+
+// ShllExitCode maps the error from Shll.Update to a process exit code and
+// optional UpdateError. A nil error exits 0; an *exec.ExitError propagates
+// shll's exit code (shll already printed its diagnostic to stderr); any other
+// failure returns exit 1 with an UpdateError for cmd/tu to print to stderr.
+func ShllExitCode(err error) (int, *UpdateError) {
+	if err == nil {
+		return 0, nil
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		code := exitErr.ExitCode()
+		if code <= 0 {
+			return 1, nil
+		}
+		return code, nil
+	}
+	return 1, &UpdateError{Message: "Error: failed to run shll update tu: " + err.Error()}
+}
+
+// ShllNotFoundMessage returns the stderr error line when a shll-managed binary
+// cannot locate shll on PATH or beside its installation.
+func ShllNotFoundMessage() string {
+	return msgShllNotFound
+}
 
 // Brew is the driver seam for the Homebrew subprocesses `tu update` runs (the
 // internal/sync Exec precedent: an injected driver, streams passed through,
@@ -100,12 +178,12 @@ func IsBrewInstall(resolvedExe string) bool {
 	return strings.Contains(resolvedExe, "/Cellar/tu/")
 }
 
-// NotBrewInstallLines is the two stdout lines of the off-Homebrew path
-// (exit 0 — every dev build and the `go test` binary take it).
-func NotBrewInstallLines(version string) []string {
+// NotManagedInstallLines is the two stdout lines of the off-managed path
+// (exit 0 — dev builds, the `go test` binary, and dogfood installs take it).
+func NotManagedInstallLines(version string) []string {
 	return []string{
-		"tu " + DisplayVersion(version) + " was not installed via Homebrew.",
-		"Update manually, or reinstall with: brew install sahil87/tap/tu",
+		"tu " + DisplayVersion(version) + " was not installed via shll or Homebrew.",
+		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh",
 	}
 }
 
@@ -133,11 +211,12 @@ type UpdateError struct{ Message string }
 
 func (e *UpdateError) Error() string { return e.Message }
 
-// Brew-failure messages, byte-exact to the TS runUpdate.
+// Update failure messages.
 const (
 	msgUpdateFailed  = "Error: could not check for updates (brew update failed). Check your network connection."
 	msgLatestUnknown = "Error: could not determine latest version."
 	msgUpgradeFailed = "Error: brew upgrade failed."
+	msgShllNotFound  = "Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://hexokit.com/install | sh"
 )
 
 // CheckLatest runs the update-unless-skip then info+parse steps and returns
