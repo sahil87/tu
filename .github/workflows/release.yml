@@ -31,7 +31,7 @@ jobs:
   #   1. a real v* tag push  → startsWith(github.ref, 'refs/tags/v')
   #   2. workflow_dispatch   → manual bump-and-tag in-place (from main only)
   # The release builds and uploads the tu-go-* Go assets (four tarballs +
-  # SHA256SUMS, plan row R1 / D8) and pushes the generated Go formula
+  # tu-go-SHA256SUMS + checksums.txt) and pushes the generated Go formula
   # (dist/tu.rb — prebuilt tarballs, no runtime dependencies) to the Homebrew
   # tap.
   release:
@@ -108,7 +108,8 @@ jobs:
             dist/tu-go-darwin-amd64.tar.gz \
             dist/tu-go-linux-arm64.tar.gz \
             dist/tu-go-linux-amd64.tar.gz \
-            dist/tu-go-SHA256SUMS
+            dist/tu-go-SHA256SUMS \
+            dist/checksums.txt
 
       # Ship the Go formula generated above (plan row X1): dist/tu.rb replaces
       # the tap's Formula/tu.rb wholesale. Last on purpose — the tarball URLs it

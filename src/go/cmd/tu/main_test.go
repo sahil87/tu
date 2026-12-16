@@ -2,9 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -316,10 +321,10 @@ func TestRunUpdateHelp(t *testing.T) {
 	}
 }
 
-// TestRunUpdateOffHomebrew pins the deterministic gate path: the go test
-// binary never resolves under /Cellar/tu/, so `update` prints the two
-// off-Homebrew lines and exits 0 without touching brew.
-func TestRunUpdateOffHomebrew(t *testing.T) {
+// TestRunUpdateOffManaged pins the deterministic gate path: the go test
+// binary never resolves under shll/ or /Cellar/tu/, so `update` prints the
+// two off-managed lines and exits 0 without touching shll or brew.
+func TestRunUpdateOffManaged(t *testing.T) {
 	orig := version
 	version = "v1.2.3"
 	t.Cleanup(func() { version = orig })
@@ -329,14 +334,202 @@ func TestRunUpdateOffHomebrew(t *testing.T) {
 	if code != 0 {
 		t.Errorf("exit = %d, want 0", code)
 	}
-	want := "tu v1.2.3 was not installed via Homebrew.\n" +
-		"Update manually, or reinstall with: brew install sahil87/tap/tu\n"
+	want := "tu v1.2.3 was not installed via shll or Homebrew.\n" +
+		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh\n"
 	if got := stdout.String(); got != want {
 		t.Errorf("stdout = %q, want %q", got, want)
 	}
 	if stderr.Len() != 0 {
 		t.Errorf("stderr = %q, want empty", stderr.String())
 	}
+}
+
+type stubShll struct {
+	path      string
+	lookErr   error
+	updateErr error
+	out       string
+	errOut    string
+	called    []string
+}
+
+func (s *stubShll) LookPath() (string, error) {
+	return s.path, s.lookErr
+}
+
+func (s *stubShll) Update(_ context.Context, shllPath string, _ io.Reader, stdout, stderr io.Writer) error {
+	s.called = append(s.called, shllPath)
+	if s.out != "" {
+		io.WriteString(stdout, s.out)
+	}
+	if s.errOut != "" {
+		io.WriteString(stderr, s.errOut)
+	}
+	return s.updateErr
+}
+
+type stubBrew struct {
+	calls      []string
+	infoOut    []byte
+	upgradeOut string
+}
+
+func (b *stubBrew) Update(_ context.Context) error {
+	b.calls = append(b.calls, "update")
+	return nil
+}
+
+func (b *stubBrew) Info(_ context.Context) ([]byte, error) {
+	b.calls = append(b.calls, "info")
+	return b.infoOut, nil
+}
+
+func (b *stubBrew) Upgrade(_ context.Context, _ io.Reader, stdout, _ io.Writer) error {
+	b.calls = append(b.calls, "upgrade")
+	if b.upgradeOut != "" {
+		io.WriteString(stdout, b.upgradeOut)
+	}
+	return nil
+}
+
+func TestRunUpdateDispatch(t *testing.T) {
+	orig := version
+	version = "v0.12.10"
+	t.Cleanup(func() { version = orig })
+
+	const (
+		shllExe = "/home/user/.local/share/shll/libexec/tu/0.12.10/tu"
+		brewExe = "/opt/homebrew/Cellar/tu/0.12.10/bin/tu"
+		devExe  = "/home/user/code/tu/bin/tu"
+	)
+	noFile := func(string) bool { return false }
+
+	t.Run("help prints FullHelp without touching shll or brew", func(t *testing.T) {
+		shll := &stubShll{path: "/usr/local/bin/shll"}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		req := command.Request{Command: "update", Args: []string{"--help"}}
+		code := runUpdateWith(req, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || stdout.String() != command.FullHelp+"\n" || stderr.Len() != 0 {
+			t.Fatalf("got code=%d stderr=%q", code, stderr.String())
+		}
+		if len(shll.called) != 0 || len(brew.calls) != 0 {
+			t.Errorf("unexpected driver calls: shll=%v brew=%v", shll.called, brew.calls)
+		}
+	})
+
+	t.Run("shll-managed binary with shll on PATH delegates cleanly", func(t *testing.T) {
+		shll := &stubShll{path: "/home/user/.local/share/shll/bin/shll", out: "tu updated\n"}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		req := command.Request{Command: "update"}
+		code := runUpdateWith(req, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || stdout.String() != "tu updated\n" || stderr.Len() != 0 {
+			t.Fatalf("got code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+		}
+		if !slices.Equal(shll.called, []string{"/home/user/.local/share/shll/bin/shll"}) || len(brew.calls) != 0 {
+			t.Errorf("calls: shll=%v brew=%v", shll.called, brew.calls)
+		}
+	})
+
+	t.Run("shll-managed binary accepts --skip-brew-update as no-op", func(t *testing.T) {
+		shll := &stubShll{path: "/home/user/.local/share/shll/bin/shll"}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		req := command.Request{Command: "update", Flags: command.Flags{SkipBrewUpdate: true}}
+		code := runUpdateWith(req, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || len(shll.called) != 1 || len(brew.calls) != 0 {
+			t.Fatalf("got code=%d shll=%v brew=%v", code, shll.called, brew.calls)
+		}
+	})
+
+	t.Run("shll non-zero exit code is preserved", func(t *testing.T) {
+		exitErr := exec.Command("sh", "-c", "exit 3").Run()
+		shll := &stubShll{path: "/usr/local/bin/shll", errOut: "network error\n", updateErr: exitErr}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 3 || stderr.String() != "network error\n" {
+			t.Fatalf("got code=%d stderr=%q, want code=3 stderr=network error", code, stderr.String())
+		}
+	})
+
+	t.Run("shll start failure writes stderr and exits 1", func(t *testing.T) {
+		shll := &stubShll{path: "/usr/local/bin/shll", updateErr: errors.New("permission denied")}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 1 || !strings.Contains(stderr.String(), "permission denied") {
+			t.Fatalf("got code=%d stderr=%q", code, stderr.String())
+		}
+	})
+
+	t.Run("Homebrew install with shll on PATH delegates to shll for migration", func(t *testing.T) {
+		shll := &stubShll{path: "/home/user/.local/share/shll/bin/shll", out: "migrated\n"}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, brewExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || stdout.String() != "migrated\n" || len(shll.called) != 1 || len(brew.calls) != 0 {
+			t.Fatalf("got code=%d stdout=%q shll=%v brew=%v", code, stdout.String(), shll.called, brew.calls)
+		}
+	})
+
+	t.Run("Homebrew install without shll falls back to brew", func(t *testing.T) {
+		shll := &stubShll{lookErr: exec.ErrNotFound}
+		brew := &stubBrew{
+			infoOut:    []byte(`{"formulae":[{"versions":{"stable":"0.12.11"}}]}`),
+			upgradeOut: "==> Upgrading tu\n",
+		}
+		var stdout, stderr bytes.Buffer
+		req := command.Request{Command: "update", Flags: command.Flags{SkipBrewUpdate: true}}
+		code := runUpdateWith(req, brewExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || stderr.Len() != 0 {
+			t.Fatalf("got code=%d stderr=%q", code, stderr.String())
+		}
+		if !slices.Equal(brew.calls, []string{"info", "upgrade"}) || len(shll.called) != 0 {
+			t.Errorf("calls: brew=%v shll=%v", brew.calls, shll.called)
+		}
+		if !strings.Contains(stdout.String(), "Updated to v0.12.11.") {
+			t.Errorf("stdout = %q, want Updated to v0.12.11.", stdout.String())
+		}
+	})
+
+	t.Run("shll-managed binary without shll on PATH uses sibling binary", func(t *testing.T) {
+		shll := &stubShll{lookErr: exec.ErrNotFound, out: "via sibling\n"}
+		brew := &stubBrew{}
+		hasSibling := func(p string) bool { return p == "/home/user/.local/share/shll/bin/shll" }
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, shllExe, nil, shll, brew, hasSibling, nil, &stdout, &stderr)
+		if code != 0 || stdout.String() != "via sibling\n" {
+			t.Fatalf("got code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+		}
+		if !slices.Equal(shll.called, []string{"/home/user/.local/share/shll/bin/shll"}) {
+			t.Errorf("shll.called = %v", shll.called)
+		}
+	})
+
+	t.Run("shll-managed binary with no shll anywhere errors on stderr", func(t *testing.T) {
+		shll := &stubShll{lookErr: exec.ErrNotFound}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, shllExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 1 || stdout.Len() != 0 || stderr.String() != toolkit.ShllNotFoundMessage()+"\n" {
+			t.Fatalf("got code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+		}
+	})
+
+	t.Run("dev binary prints off-managed guidance and exits 0", func(t *testing.T) {
+		shll := &stubShll{path: "/usr/local/bin/shll"}
+		brew := &stubBrew{}
+		var stdout, stderr bytes.Buffer
+		code := runUpdateWith(command.Request{Command: "update"}, devExe, nil, shll, brew, noFile, nil, &stdout, &stderr)
+		if code != 0 || stderr.Len() != 0 || len(shll.called) != 0 || len(brew.calls) != 0 {
+			t.Fatalf("got code=%d stderr=%q shll=%v brew=%v", code, stderr.String(), shll.called, brew.calls)
+		}
+		if !strings.Contains(stdout.String(), "was not installed via shll or Homebrew.") {
+			t.Errorf("stdout = %q", stdout.String())
+		}
+	})
 }
 
 func firstNonEmptyLine(s string) string {

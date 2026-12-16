@@ -511,11 +511,33 @@ func runShellInit(args []string, stdout, stderr io.Writer) int {
 	return command.ExitOK
 }
 
-// runUpdate implements `tu update` in the TS runUpdate order, sequencing the
-// pure/driver pieces of internal/toolkit and printing the wrapper lines itself
-// (cmd/tu is the only writer; the interactive `brew upgrade` streams pass
-// through the driver call).
+// runUpdate implements `tu update`: delegates up to `shll update tu` when shll
+// is available and tu is shll- or brew-managed, falls back to Homebrew for
+// standalone /Cellar/tu/ installs when shll is absent, and prints manual-update
+// guidance for dev/unmanaged builds.
 func runUpdate(req command.Request, stdout, stderr io.Writer) int {
+	resolved, err := os.Executable()
+	if err == nil {
+		resolved, err = filepath.EvalSymlinks(resolved)
+	}
+	return runUpdateWith(req, resolved, err, toolkit.ShllExec{}, toolkit.BrewExec{}, isRegularFile, os.Stdin, stdout, stderr)
+}
+
+func isRegularFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+func runUpdateWith(
+	req command.Request,
+	resolvedExe string,
+	resolveErr error,
+	shll toolkit.Shll,
+	brew toolkit.Brew,
+	fileExists func(string) bool,
+	stdin io.Reader,
+	stdout, stderr io.Writer,
+) int {
 	// The update standard's flag-discovery probe: --help/-h anywhere in the
 	// args prints the full help and runs nothing (the help carries the
 	// literal --skip-brew-update).
@@ -525,19 +547,42 @@ func runUpdate(req command.Request, stdout, stderr io.Writer) int {
 			return command.ExitOK
 		}
 	}
-	// The Homebrew gate tests the symlink-resolved executable (dev builds,
-	// the go test binary and the R2 dogfood install all land off-Homebrew).
-	resolved, err := os.Executable()
-	if err == nil {
-		resolved, err = filepath.EvalSymlinks(resolved)
-	}
-	if err != nil || !toolkit.IsBrewInstall(resolved) {
-		writeLines(stdout, toolkit.NotBrewInstallLines(version))
+
+	isShll := resolveErr == nil && toolkit.IsShllInstall(resolvedExe)
+	isBrew := resolveErr == nil && toolkit.IsBrewInstall(resolvedExe)
+	if !isShll && !isBrew {
+		writeLines(stdout, toolkit.NotManagedInstallLines(version))
 		return command.ExitOK
 	}
 
 	ctx := context.Background()
-	brew := toolkit.BrewExec{}
+	if shllPath := resolveShllBinary(shll, resolvedExe, isShll, fileExists); shllPath != "" {
+		code, uerr := toolkit.ShllExitCode(shll.Update(ctx, shllPath, stdin, stdout, stderr))
+		if uerr != nil {
+			fmt.Fprintln(stderr, uerr.Message)
+		}
+		return code
+	}
+	if isBrew {
+		return runBrewUpdate(ctx, req, brew, stdin, stdout, stderr)
+	}
+	fmt.Fprintln(stderr, toolkit.ShllNotFoundMessage())
+	return command.ExitOperational
+}
+
+func resolveShllBinary(shll toolkit.Shll, resolvedExe string, isShll bool, fileExists func(string) bool) string {
+	if p, err := shll.LookPath(); err == nil && p != "" {
+		return p
+	}
+	if isShll {
+		if sibling := toolkit.ShllSiblingBinary(resolvedExe); sibling != "" && fileExists(sibling) {
+			return sibling
+		}
+	}
+	return ""
+}
+
+func runBrewUpdate(ctx context.Context, req command.Request, brew toolkit.Brew, stdin io.Reader, stdout, stderr io.Writer) int {
 	fmt.Fprintln(stdout, toolkit.CurrentVersionLine(version))
 	latest, uerr := toolkit.CheckLatest(ctx, brew, req.Flags.SkipBrewUpdate)
 	if uerr != nil {
@@ -549,7 +594,7 @@ func runUpdate(req command.Request, stdout, stderr io.Writer) int {
 		return command.ExitOK
 	}
 	fmt.Fprintln(stdout, toolkit.UpdatingLine(version, latest))
-	if uerr := toolkit.Upgrade(ctx, brew, os.Stdin, stdout, stderr); uerr != nil {
+	if uerr := toolkit.Upgrade(ctx, brew, stdin, stdout, stderr); uerr != nil {
 		fmt.Fprintln(stderr, uerr.Message)
 		return command.ExitOperational
 	}
