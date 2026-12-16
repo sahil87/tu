@@ -90,38 +90,42 @@ Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh
 
 ### Functional Completeness
 
-- [ ] A-001 R1: `IsShllInstall`, `ShllSiblingBinary`, `Shll`/`ShllExec`, and `ShllExitCode` exist in `src/go/internal/toolkit/update.go` with `IsBrewInstall` (`/Cellar/tu/`) preserved
-- [ ] A-002 R2: `tu update` delegates to `shll update tu` with stdio passed through and exit code preserved when `shll` is found and binary is `shll`-managed or Homebrew-installed
-- [ ] A-003 R3: `tu update` preserves `--help`/`-h` discovery and `/Cellar/tu/` Homebrew fallback (including `--skip-brew-update`, SIGTERM bounds, and `HOMEBREW_NO_ASK=1`) when `shll` is absent
-- [ ] A-004 R4: Unmanaged/dev binaries print `NotManagedInstallLines(version)` to stdout, empty stderr, exit 0
-- [ ] A-005 R5: `scripts/package-go.sh` generates `dist/checksums.txt` over all 4 platform tarballs in `LC_ALL=C` sorted order while retaining `dist/tu-go-SHA256SUMS`, and `.github/workflows/release.yml` attaches `dist/checksums.txt` in `gh release create`
+- [x] A-001 R1: `IsShllInstall`, `ShllSiblingBinary`, `Shll`/`ShllExec`, and `ShllExitCode` exist in `src/go/internal/toolkit/update.go` with `IsBrewInstall` (`/Cellar/tu/`) preserved
+- [x] A-002 R2: `tu update` delegates to `shll update tu` with stdio passed through and exit code preserved when `shll` is found and binary is `shll`-managed or Homebrew-installed
+- [x] A-003 R3: `tu update` preserves `--help`/`-h` discovery and `/Cellar/tu/` Homebrew fallback (including `--skip-brew-update`, SIGTERM bounds, and `HOMEBREW_NO_ASK=1`) when `shll` is absent
+- [x] A-004 R4: Unmanaged/dev binaries print `NotManagedInstallLines(version)` to stdout, empty stderr, exit 0
+- [x] A-005 R5: `scripts/package-go.sh` generates `dist/checksums.txt` over all 4 platform tarballs in `LC_ALL=C` sorted order while retaining `dist/tu-go-SHA256SUMS`, and `.github/workflows/release.yml` attaches `dist/checksums.txt` in `gh release create`
 
 ### Behavioral Correctness
 
-- [ ] A-006 R2: `--skip-brew-update` is silently accepted as a no-op when delegating to `shll update tu` (not forwarded to `shll`)
-- [ ] A-007 R3: `just go-diff` passes with zero golden drift (`command.FullHelp`, `completions/*`, and `skill.md` untouched)
+- [x] A-006 R2: `--skip-brew-update` is silently accepted as a no-op when delegating to `shll update tu` (not forwarded to `shll`)
+- [x] A-007 R3: `just go-diff` passes with zero golden drift (`command.FullHelp`, `completions/*`, and `skill.md` untouched)
 
 ### Scenario Coverage
 
-- [ ] A-008 R1: Unit tests in `src/go/internal/toolkit/update_test.go` cover `IsShllInstall`, `ShllSiblingBinary`, `shllUpdateCmd`, `ShllExitCode`, and `NotManagedInstallLines`
-- [ ] A-009 R2: Unit tests in `src/go/cmd/tu/main_test.go` cover all `runUpdateWith` branches (help, shll+PATH, shll+--skip-brew-update, shll non-zero exit, brew+shll migration, brew without shll fallback, shll without shll binary error, dev/unmanaged)
+- [x] A-008 R1: Unit tests in `src/go/internal/toolkit/update_test.go` cover `IsShllInstall`, `ShllSiblingBinary`, `shllUpdateCmd`, `ShllExitCode`, and `NotManagedInstallLines`
+- [x] A-009 R2: Unit tests in `src/go/cmd/tu/main_test.go` cover all `runUpdateWith` branches (help, shll+PATH, shll+--skip-brew-update, shll non-zero exit, brew+shll migration, brew without shll fallback, shll without shll binary error, dev/unmanaged)
 
 ### Edge Cases & Error Handling
 
-- [ ] A-010 R2: `shll`-managed binary with `shll` absent from `PATH` probes sibling `<shll-root>/bin/shll` first, and if still missing prints an actionable error on stderr and exits 1
-- [ ] A-011 R2: Failed `shll` start (non-`*exec.ExitError`) writes an error to stderr and exits 1; `*exec.ExitError` preserves the child's exit code without duplicating stderr noise
+- [x] A-010 R2: `shll`-managed binary with `shll` absent from `PATH` probes sibling `<shll-root>/bin/shll` first, and if still missing prints an actionable error on stderr and exits 1
+- [x] A-011 R2: Failed `shll` start (non-`*exec.ExitError`) writes an error to stderr and exits 1; `*exec.ExitError` preserves the child's exit code without duplicating stderr noise
 
 ### Code Quality
 
-- [ ] A-012 Pattern consistency: New code follows existing `Brew`/`BrewExec` seam style, Go Conventions (no printing to `os.Stdout`/`os.Stderr` in `internal/`, no I/O in `init()`), and passes `just go-lint`
-- [ ] A-013 No unnecessary duplication: Existing helpers (`DisplayVersion`, `BrewExec`, `CheckLatest`, `Upgrade`, `writeLines`) are reused; functions remain focused (<50 lines)
-- [ ] A-014 Test integrity: Tests verify the specified behavior using standard `testing` package without new dependencies
+- [x] A-012 Pattern consistency: New code follows existing `Brew`/`BrewExec` seam style, Go Conventions (no printing to `os.Stdout`/`os.Stderr` in `internal/`, no I/O in `init()`), and passes `just go-lint`
+- [x] A-013 No unnecessary duplication: Existing helpers (`DisplayVersion`, `BrewExec`, `CheckLatest`, `Upgrade`, `writeLines`) are reused; functions remain focused (<50 lines)
+- [x] A-014 Test integrity: Tests verify the specified behavior using standard `testing` package without new dependencies
 
 ## Notes
 
 - Check items as you review: `- [x]`
 - All acceptance items must pass before `/fab-continue` (hydrate)
 - If an item is not applicable, mark checked and prefix with **N/A**: `- [x] A-NNN **N/A**: {reason}`
+
+## Deletion Candidates
+
+None — this change adds new functionality without making existing code redundant.
 
 ## Assumptions
 
