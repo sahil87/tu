@@ -9,7 +9,7 @@ release bump="patch":
 release-notes tag="":
     scripts/release-notes.sh {{tag}}
 
-# ── The Go module (src/go/) is the whole tool: what the Homebrew formula ships,
+# ── The Go module (src/go/) is the whole tool: what the release archives ship,
 # what CI gates on, what the differential harness checks against the committed
 # golden corpus (harness/golden/). Plan: fab/plans/sahil/26-09-15-go-port.md.
 
@@ -40,7 +40,7 @@ go-build-target os arch:
     mkdir -p dist/bin
     cd src/go && CGO_ENABLED=0 GOOS={{os}} GOARCH={{arch}} go build -ldflags "-X main.version={{go_version}}" -o ../../dist/bin/tu-{{os}}-{{arch}} ./cmd/tu
 
-# The four release targets (Homebrew's matrix: darwin/linux x arm64/amd64).
+# The four release targets (darwin/linux x arm64/amd64).
 go-build-all:
     just go-build-target darwin arm64
     just go-build-target darwin amd64
@@ -97,16 +97,10 @@ go-live *ARGS: go-build harness-build
 go-package:
     scripts/package-go.sh
 
-# Generate the Go Homebrew formula into dist/tu.rb (echoed in the release log;
-# release.yml pushes it to the tap as the last release step — plan row X1).
-go-formula tag="":
-    scripts/go-formula.sh {{tag}}
-
 # Local end-to-end release pipeline: everything the release job runs minus the
 # uploads (fab-kit's `dist` recipe shape).
 go-dist: go-build-all
     just go-package
-    just go-formula
 
 # Install the Go dogfood build from a release's tu-go-* asset into ~/.local
 # (plan rows R1/R2). Default: latest release.

@@ -2,8 +2,7 @@ name: Release
 
 # Releases are tag-driven: `just release` (scripts/release.sh) computes the
 # next tag from `git tag -l 'v*' --sort=-v:refname`, tags, and pushes — no
-# version file, no release commit. The tag is the single version anchor the
-# Homebrew tap and history depend on.
+# version file, no release commit. The tag is the single version anchor.
 on:
   push:
     tags: ['v*']
@@ -31,9 +30,7 @@ jobs:
   #   1. a real v* tag push  → startsWith(github.ref, 'refs/tags/v')
   #   2. workflow_dispatch   → manual bump-and-tag in-place (from main only)
   # The release builds and uploads the tu-go-* Go assets (four tarballs +
-  # tu-go-SHA256SUMS + checksums.txt) and pushes the generated Go formula
-  # (dist/tu.rb — prebuilt tarballs, no runtime dependencies) to the Homebrew
-  # tap.
+  # tu-go-SHA256SUMS + checksums.txt) to the GitHub Release.
   release:
     # workflow_dispatch must run from main; tag-push is allowed from any ref.
     if: github.event_name == 'push' || github.ref == 'refs/heads/main'
@@ -80,19 +77,13 @@ jobs:
 
       # ── Fail-loud steps FIRST (before any external side effect) ──────────
       # Go asset steps (plan row R1): cross-compile, package the tu-go-*
-      # tarballs, and generate the Go formula into dist/tu.rb (pushed to the
-      # tap in the last step). All before "Create GitHub Release" — a failure
-      # aborts before any external side effect.
+      # tarballs, and generate release notes — all before "Create GitHub
+      # Release" so a failure aborts before any external side effect.
       - name: Cross-compile Go binaries
         run: just go-build-all
 
       - name: Package tu-go assets
         run: just go-package
-
-      - name: Generate Go formula (dist/tu.rb — pushed to the tap below)
-        run: |
-          just go-formula "${{ steps.version.outputs.tag }}"
-          cat dist/tu.rb
 
       - name: Generate release notes
         run: just release-notes "${{ steps.version.outputs.tag }}"
@@ -110,26 +101,3 @@ jobs:
             dist/tu-go-linux-amd64.tar.gz \
             dist/tu-go-SHA256SUMS \
             dist/checksums.txt
-
-      # Ship the Go formula generated above (plan row X1): dist/tu.rb replaces
-      # the tap's Formula/tu.rb wholesale. Last on purpose — the tarball URLs it
-      # carries resolve only once the GitHub Release above exists.
-      # Rollback note: `tu update` runs `brew upgrade tu`, which never downgrades,
-      # so reverting the tap alone does not move an already-upgraded machine back.
-      # To roll users back, cut a higher-numbered release whose formula points at
-      # a pre-Z1 tag (the pre-Z1 tags carry the retired TypeScript tree in their
-      # own history, so the old formula there still builds). See
-      # docs/memory/build/go-release-pipeline.md.
-      - name: Update Homebrew tap
-        env:
-          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        run: |
-          version="${{ steps.version.outputs.version }}"
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/sahil87/homebrew-tap.git" /tmp/tap
-          cp dist/tu.rb /tmp/tap/Formula/tu.rb
-          cd /tmp/tap
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Formula/tu.rb
-          git commit -m "tu ${version}"
-          git push
