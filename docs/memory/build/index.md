@@ -1,5 +1,5 @@
 ---
-description: "Build and release tooling: the Go toolchain and CI lanes, the release pipeline that packages the Go binary and pushes the Homebrew formula, and the maintainer dogfood install."
+description: "Build and release tooling: the Go toolchain and CI lanes, the release pipeline that packages and publishes the Go binary assets, and the maintainer dogfood install."
 ---
 # Build Domain
 
@@ -12,5 +12,5 @@ description: "Build and release tooling: the Go toolchain and CI lanes, the rele
 | File | Description |
 |------|-------------|
 | [dogfood-install](dogfood-install.md) | Maintainer dogfood recipes — just dogfood-install [tag] downloads the host's tu-go-<os>-<arch>.tar.gz and tu-go-SHA256SUMS from a GitHub Release via gh, verifies the sha256, installs under ~/.local/lib/tu-go/ behind a ~/.local/bin/tu symlink (never clobbering a hand-installed binary) and reports PATH shadowing; just dogfood-uninstall removes only that symlink and directory, idempotently. |
-| [go-release-pipeline](go-release-pipeline.md) | Go release pipeline — four cross-compiled tu-go-<os>-<arch>.tar.gz assets (flat: tu + vendored platform ccusage + tu.default.conf) plus tu-go-SHA256SUMS and checksums.txt, the CCUSAGE_VERSION sole pin, npm-registry curl fetch, the generated dist/tu.rb formula (libexec + bin symlink, no depends_on) pushed to the Homebrew tap, the rollback path, and the per-PR cross-compile lane |
+| [go-release-pipeline](go-release-pipeline.md) | Go release pipeline — four cross-compiled tu-go-<os>-<arch>.tar.gz assets (flat: tu + vendored platform ccusage + tu.default.conf) plus tu-go-SHA256SUMS and checksums.txt, the CCUSAGE_VERSION sole pin, npm-registry curl fetch, tag-driven GitHub Release publishing, and the per-PR cross-compile lane |
 | [toolchain](toolchain.md) | The tu Go module and direct dependencies, justfile build and harness recipes, gofmt and vet, golden tests, CI lanes and the ci-gate ruleset helper, and the tag-anchored release pipeline. |

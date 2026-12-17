@@ -6,7 +6,7 @@
 - **Build**: `just go-build` (dev binary at `bin/tu`), `just go-build-all` (four static cross-compiled targets, `CGO_ENABLED=0`), version via `-ldflags`
 - **Lint / test**: `just go-lint` (`gofmt -l` + `go vet ./...`), `just go-test` (`go test ./... -count=1`); golden files regenerate per package with `go test ./internal/<pkg> -update` (the five golden-bearing packages: `render/{ansi,json,csv,markdown}`, `watch`)
 - **Task runner**: justfile
-- **Distribution**: Homebrew tap (`sahil87/tap`), binary name `tu`; prebuilt `tu-go-<os>-<arch>.tar.gz` release assets (binary + vendored ccusage + `tu.default.conf`) behind a generated formula with no runtime dependencies
+- **Distribution**: Direct GitHub Releases installed via `shll`, binary name `tu`; prebuilt `tu-go-<os>-<arch>.tar.gz` release assets (binary + vendored ccusage + `tu.default.conf`) plus `tu-go-SHA256SUMS` and `checksums.txt`, with no runtime dependencies
 - **License**: MIT
 
 ## Architecture

@@ -9,7 +9,7 @@ description: The `tu update` self-update flow — delegates up to `shll update t
 
 ## Overview
 
-`tu update` delegates upgrades up to `shll update tu` through the injected `Shll` driver seam in `internal/toolkit/update.go` whenever `tu` is `shll`-managed or Homebrew-installed and `shll` is available, falling back to the injected `Brew` seam for standalone `/Cellar/tu/` installs when `shll` is absent; `cmd/tu`'s `runUpdate` / `runUpdateWith` sequences every branch and prints all wrapper lines — the toolkit package never writes to stdout/stderr itself. Dispatch order is in [entry-point](/command/entry-point.md); the release pipeline that publishes tarballs, `checksums.txt`, and the Homebrew formula is in [go-release-pipeline](/build/go-release-pipeline.md).
+`tu update` delegates upgrades up to `shll update tu` through the injected `Shll` driver seam in `internal/toolkit/update.go` whenever `tu` is `shll`-managed or Homebrew-installed and `shll` is available, falling back to the injected `Brew` seam for standalone `/Cellar/tu/` installs when `shll` is absent; `cmd/tu`'s `runUpdate` / `runUpdateWith` sequences every branch and prints all wrapper lines — the toolkit package never writes to stdout/stderr itself. Dispatch order is in [entry-point](/command/entry-point.md); the release pipeline that publishes tarballs and `checksums.txt` is in [go-release-pipeline](/build/go-release-pipeline.md).
 
 ## Requirements
 
