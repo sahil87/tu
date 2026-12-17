@@ -1,6 +1,6 @@
 ---
 type: memory
-description: "Go release pipeline — four cross-compiled tu-go-<os>-<arch>.tar.gz assets (flat: tu + vendored platform ccusage + tu.default.conf) plus tu-go-SHA256SUMS and checksums.txt, the CCUSAGE_VERSION sole pin, npm-registry curl fetch, the generated dist/tu.rb formula (libexec + bin symlink, no depends_on) pushed to the Homebrew tap, the rollback path, and the per-PR cross-compile lane"
+description: "Go release pipeline — four cross-compiled tu-go-<os>-<arch>.tar.gz assets (flat: tu + vendored platform ccusage + tu.default.conf) plus tu-go-SHA256SUMS and checksums.txt, the CCUSAGE_VERSION sole pin, npm-registry curl fetch, tag-driven GitHub Release publishing, and the per-PR cross-compile lane"
 ---
 # Go Release Pipeline
 
@@ -8,7 +8,7 @@ description: "Go release pipeline — four cross-compiled tu-go-<os>-<arch>.tar.
 
 ## Overview
 
-The release pipeline for the Go binary shipped via direct GitHub Release installs (`shll`) and the Homebrew formula: `just go-build-all` cross-compiles four targets, `just go-package` packs each binary with the target platform's vendored ccusage and `tu.default.conf` into a flat `tu-go-<os>-<arch>.tar.gz` plus `dist/tu-go-SHA256SUMS` and `dist/checksums.txt`, `just go-formula` renders the Go Homebrew formula into `dist/tu.rb`, and `release.yml` uploads the six assets to the GitHub Release and then copies `dist/tu.rb` over the tap's `Formula/tu.rb` as its last step (plan row X1). Maintainers can install a specific build with `just dogfood-install [tag]`. The recipes sit beside the dev recipes documented in [toolchain](/build/toolchain.md); the vendor-first resolution the layouts satisfy is in [ccusage-adapter](/source/ccusage-adapter.md).
+The release pipeline for the Go binary shipped via direct GitHub Release installs (`shll`): `just go-build-all` cross-compiles four targets, `just go-package` packs each binary with the target platform's vendored ccusage and `tu.default.conf` into a flat `tu-go-<os>-<arch>.tar.gz` plus `dist/tu-go-SHA256SUMS` and `dist/checksums.txt`, and `release.yml` uploads the six assets to the GitHub Release (0118, efli, cgcn). Maintainers can install a specific build with `just dogfood-install [tag]`. The recipes sit beside the dev recipes documented in [toolchain](/build/toolchain.md); the vendor-first resolution the layouts satisfy is in [ccusage-adapter](/source/ccusage-adapter.md).
 
 ## Requirements
 
@@ -32,7 +32,7 @@ For each platform the script maps Go arch to npm arch — `amd64`→`x64`, `arm6
 - **THEN** curl fails, the failing URL is on stderr, the script exits non-zero, and no partial archive for that platform is left in `dist/`
 
 ### Requirement: Cross-compile and packaging recipes
-`just go-build-target <os> <arch>` writes `dist/bin/tu-<os>-<arch>` with `CGO_ENABLED=0 GOOS=<os> GOARCH=<arch>` and `-ldflags "-X main.version={{go_version}}"` for `./cmd/tu` only — `turepair` is a maintainer tool, not shipped. The skill drift guard lives in the private `_go-skill-guard` recipe shared by `go-build` and `go-build-target`. `just go-build-all` runs the four targets. `just go-package` runs `scripts/package-go.sh`, which requires the four `dist/bin/tu-<os>-<arch>` binaries (`ERROR: Missing dist/bin/tu-<os>-<arch> — run 'just go-build-all' first.`, exit 1), stages `dist/staging-tu-go-<os>-<arch>/`, writes the archive via `COPYFILE_DISABLE=1 tar czf … -C <staging> tu vendor tu.default.conf`, prints `  tu-go-<os>-<arch>.tar.gz (<bytes> bytes)`, then writes the sums file and runs the **host smoke test**: the archive matching `uname -s`/`uname -m` is extracted to a temp dir and must print exactly `tu version $(git describe --tags --always 2>/dev/null || echo dev)` from `./tu --version` — the same expression the justfile stamped, so it agrees by construction; at release the checkout is the tag, so the string is `tu version vX.Y.Z` — and exit 0 from `./vendor/ccusage/bin/ccusage --version` — the one pre-release execution of the tarball layout against vendor-first resolution; the other three archives are checked structurally only. `just go-dist` is the local aggregate (`go-build-all` → `go-package` → `go-formula`) — everything the release job runs minus the uploads (0118).
+`just go-build-target <os> <arch>` writes `dist/bin/tu-<os>-<arch>` with `CGO_ENABLED=0 GOOS=<os> GOARCH=<arch>` and `-ldflags "-X main.version={{go_version}}"` for `./cmd/tu` only — `turepair` is a maintainer tool, not shipped. The skill drift guard lives in the private `_go-skill-guard` recipe shared by `go-build` and `go-build-target`. `just go-build-all` runs the four targets. `just go-package` runs `scripts/package-go.sh`, which requires the four `dist/bin/tu-<os>-<arch>` binaries (`ERROR: Missing dist/bin/tu-<os>-<arch> — run 'just go-build-all' first.`, exit 1), stages `dist/staging-tu-go-<os>-<arch>/`, writes the archive via `COPYFILE_DISABLE=1 tar czf … -C <staging> tu vendor tu.default.conf`, prints `  tu-go-<os>-<arch>.tar.gz (<bytes> bytes)`, then writes the sums file and runs the **host smoke test**: the archive matching `uname -s`/`uname -m` is extracted to a temp dir and must print exactly `tu version $(git describe --tags --always 2>/dev/null || echo dev)` from `./tu --version` — the same expression the justfile stamped, so it agrees by construction; at release the checkout is the tag, so the string is `tu version vX.Y.Z` — and exit 0 from `./vendor/ccusage/bin/ccusage --version` — the one pre-release execution of the tarball layout against vendor-first resolution; the other three archives are checked structurally only. `just go-dist` is the local aggregate (`go-build-all` → `go-package`) — everything the release job runs minus the uploads (0118, cgcn).
 
 #### Scenario: Host smoke test
 - **GIVEN** the four archives built on linux/amd64 at a tagged checkout `v0.12.3`
@@ -41,29 +41,13 @@ For each platform the script maps Go arch to npm arch — `amd64`→`x64`, `arm6
 
 The packaging smoke test invokes the extracted ccusage binary's `--version` directly with the shell's inherited environment. tu's runtime and `tudiff capture` apply their child telemetry override in their own exec paths. ([ccusage-adapter](/source/ccusage-adapter.md), [fixture-corpus](/harness/fixture-corpus.md))
 
-### Requirement: The generated formula
-`.github/formula-template.rb` is a Homebrew formula template (class `Tu`, desc `AI coding assistant cost tracking CLI`, homepage `https://github.com/sahil87/tu`, license MIT, `VERSION_PLACEHOLDER` and four `SHA_*` placeholders) with `on_macos`/`on_linux` × `on_arm`/`on_intel` blocks whose URLs are `https://github.com/sahil87/tu/releases/download/v#{version}/tu-go-<os>-<arch>.tar.gz`. `scripts/go-formula.sh [tag]` (wrapped by `just go-formula tag=""`) defaults the tag to `git describe --tags --abbrev=0 HEAD` (erroring `ERROR: No tag found. Pass a tag or ensure HEAD is tagged.` when there is none), requires the four archives (`ERROR: Missing dist/tu-go-<platform>.tar.gz — run 'just go-package' first.`), substitutes the version (tag without `v`) and the four sha256s, writes `dist/tu.rb`, and prints `Generated dist/tu.rb (v<version>)`. The formula installs with `libexec.install "tu", "vendor", "tu.default.conf"` + `bin.install_symlink libexec/"tu"`, carries **no `depends_on`** (the point of the port), and its `test do` block asserts `tu --version` matches the version. The generated formula is written to `dist/`, `cat`'d into the release workflow log, and copied over the tap's `Formula/tu.rb` by the release job's last step (0118, jmh4).
+### Requirement: `release.yml` builds the Go assets and publishes the GitHub Release
+The `release` job runs in exactly two cases: a `v*` tag push and `workflow_dispatch` (which runs `scripts/release.sh "${{ inputs.bump }}"` — tag only, no commit — then reads the new tag back via `git tag --sort=-v:refname | head -1`); its checkout uses `fetch-depth: 0` and `ref:` the pushed tag or `main` on dispatch. It runs `actions/setup-go` (same pinned SHA as `ci.yml`, `go-version-file: src/go/go.mod`, `cache: false`), then `just go-build-all`, `just go-package`, and `just release-notes "<tag>"` — all **before** "Create GitHub Release". No step carries `continue-on-error`: a Go failure aborts the run before the Release is touched (the job's fail-loud-first ordering). `gh release create` is the final step and uploads the six assets (`dist/tu-go-darwin-arm64.tar.gz`, `dist/tu-go-darwin-amd64.tar.gz`, `dist/tu-go-linux-arm64.tar.gz`, `dist/tu-go-linux-amd64.tar.gz`, `dist/tu-go-SHA256SUMS`, `dist/checksums.txt`). `release.yml` does not generate a Homebrew formula or push to `sahil87/homebrew-tap` (0118, 6wpm, efli, cgcn).
 
-#### Scenario: Formula renders from the template
-- **GIVEN** the four archives exist and tag `v0.11.5` is passed
-- **WHEN** `just go-formula v0.11.5` runs
-- **THEN** `dist/tu.rb` contains `version "0.11.5"`, four asset URLs, four 64-hex sha256s equal to the sums file, and no `depends_on`
-
-### Requirement: `release.yml` builds the Go assets, publishes the Release, then pushes the formula
-The `release` job runs in exactly two cases: a `v*` tag push and `workflow_dispatch` (which runs `scripts/release.sh "${{ inputs.bump }}"` — tag only, no commit — then reads the new tag back via `git tag --sort=-v:refname | head -1`); its checkout uses `fetch-depth: 0` and `ref:` the pushed tag or `main` on dispatch. It runs `actions/setup-go` (same pinned SHA as `ci.yml`, `go-version-file: src/go/go.mod`, `cache: false`), then `just go-build-all`, `just go-package`, and `just go-formula "<tag>"` + `cat dist/tu.rb` + `just release-notes "<tag>"` — all **before** "Create GitHub Release". No step carries `continue-on-error`: a Go failure aborts the run before the Release or the tap is touched (the job's fail-loud-first ordering). `gh release create` passes the six assets (`dist/tu-go-darwin-arm64.tar.gz`, `dist/tu-go-darwin-amd64.tar.gz`, `dist/tu-go-linux-arm64.tar.gz`, `dist/tu-go-linux-amd64.tar.gz`, `dist/tu-go-SHA256SUMS`, `dist/checksums.txt`). The job's **last** step, "Update Homebrew tap", clones `sahil87/homebrew-tap` with `HOMEBREW_TAP_TOKEN`, runs `cp dist/tu.rb /tmp/tap/Formula/tu.rb`, commits as `github-actions[bot]` with message `tu <version>`, and pushes — fab-kit's tap step verbatim. It runs after the Release on purpose: the formula's tarball URLs resolve only once the assets exist. The step is shared by both entry paths and carries no bump-type or version-shape guard — every release pushes the Go formula. `tu-go-*` assets exist only for releases from v0.11.6 on; the Go formula reaches the tap from the cutover release, 0.13.0 (0118, jmh4, 6wpm, efli).
-
-#### Scenario: A green release carries the Go assets and flips the tap
+#### Scenario: A green release publishes the six Go assets
 - **GIVEN** a `v*` tag push
 - **WHEN** the `release` job runs
-- **THEN** the Go build/package/formula steps run before `gh release create`, the Release carries the four `tu-go-*.tar.gz` archives plus `tu-go-SHA256SUMS` and `checksums.txt`, and the tap's `Formula/tu.rb` equals the run's `dist/tu.rb` — `version "<v>"`, four sha256s equal to the checksums files, no `depends_on`
-
-### Requirement: Rollback is a higher-numbered release whose formula points at a pre-Z1 tag
-`tu update` runs `brew upgrade tu`, and Homebrew never downgrades an installed keg: reverting the tap's `Formula/tu.rb` to the Node formula at `tag: "v0.12.0"` leaves every machine that already installed 0.13.0 on the Go binary (the upgrade is a no-op that reports success). Rolling users back through the normal update path therefore requires a **release whose version is higher than the Go one and whose tap formula is the Node formula**: cut `just release` (e.g. 0.13.1) and point its formula at a pre-Z1 tag — the pre-Z1 tags carry the retired TypeScript tree in their own git history, so the old formula there still builds, and nothing in `main` is needed. A tap revert on its own only protects machines that have not yet upgraded; a machine already on 0.13.0 needs an explicit `brew reinstall tu` after the revert (jmh4, 6wpm).
-
-#### Scenario: Field divergence after cutover
-- **GIVEN** a divergence found in the Go binary after 0.13.0 shipped
-- **WHEN** the tap's `Formula/tu.rb` is reverted to the Node formula but no higher-numbered Node release is cut
-- **THEN** `tu update` on a machine already at 0.13.0 leaves the Go binary installed (`brew upgrade` does not downgrade); only `brew reinstall tu` — or a 0.13.1 release whose formula points at a pre-Z1 tag — moves it back
+- **THEN** the Go build, packaging, and release-notes steps run before `gh release create`, and the Release carries the four `tu-go-*.tar.gz` archives plus `tu-go-SHA256SUMS` and `checksums.txt` as its final step
 
 ### Requirement: CI cross-compiles on every PR
 `ci.yml`'s `go-build-and-test` lane runs a `Cross-compile` step (`just go-build-all`) after `just go-build` — no network — so GOOS-specific compile breaks surface on every PR. The network-dependent packaging runs at release time and via `just go-dist` locally, not in the PR gate (a registry hiccup must not block merges). `go-diff` and `ci-gate` are unchanged (0118).
@@ -76,25 +60,19 @@ The `release` job runs in exactly two cases: a `v*` tag push and `workflow_dispa
 ## Design Decisions
 
 ### Release artifacts live under `dist/`, the dev binary stays in `bin/`
-**Decision**: Cross-compiled binaries go to `dist/bin/tu-<os>-<arch>`; archives, sums, and the generated formula to `dist/`; `bin/tu` remains the harness's dev binary.
-**Why**: The plan names `dist/` for the formula; fab-kit uses `dist/bin/`; tu is not published to a package registry so no `files`-sweep concern applies to release artifacts.
-**Rejected**: `bin/release/` — diverges from every sibling's layout for no gain; `dist/go/` — extra nesting the formula script would have to know about.
-*Introduced by*: 260917-0118-go-release-pipeline
-
-### Formula installs into `libexec` and symlinks `bin/tu`
-**Decision**: `libexec.install "tu", "vendor", "tu.default.conf"` + `bin.install_symlink libexec/"tu"`.
-**Why**: `ccusage.ResolveBinary` resolves symlinks then looks for `vendor/ccusage/bin/ccusage` beside the real file; the `/Cellar/tu/` update gate passes on the libexec path; mirrors the Node formula's libexec layout.
-**Rejected**: `bin.install "tu"` — would need `vendor/` inside Homebrew's `bin/`.
+**Decision**: Cross-compiled binaries go to `dist/bin/tu-<os>-<arch>`; archives and checksum files go to `dist/`; `bin/tu` remains the harness's dev binary.
+**Why**: Matches sibling toolkit repos (`dist/bin/` for binaries, `dist/` for release archives); `tu` is not published to a package registry so no `files`-sweep concern applies to release artifacts.
+**Rejected**: `bin/release/` — diverges from every sibling's layout for no gain; `dist/go/` — extra nesting for no benefit.
 *Introduced by*: 260917-0118-go-release-pipeline
 
 ### ccusage tarballs come from the npm registry via curl, pinned by `CCUSAGE_VERSION`
 **Decision**: `curl -fsSL` the `@ccusage/ccusage-<os>-<arch>` tarball URL and extract `package/bin/ccusage`; no node/npm in the fetch path; no separate upstream integrity check.
-**Why**: The fetch needs no runtime beyond curl; `tu-go-SHA256SUMS` over the repo's own archives is what installs verify; the registry's integrity field comes from the same source.
+**Why**: The fetch needs no runtime beyond curl; `tu-go-SHA256SUMS` and `checksums.txt` over the repo's own archives are what installs verify; the registry's integrity field comes from the same source.
 **Rejected**: `npm pack` — needs node; `npm install` of the host package — vendors only the host's platform.
 *Introduced by*: 260917-0118-go-release-pipeline
 
-### The tap flip is unconditional — no bump-type guard in the workflow
-**Decision**: From the first release after the cutover change merged, "Update Homebrew tap" always copies `dist/tu.rb` over the tap's formula; the workflow does not check whether the release is a minor bump. The minor-bump rule (D9) is the operator's `just release minor`.
-**Why**: The tag-push path carries no bump type; an `X.Y.0` check would need tap state to know it is the first Go push; and any in-job guard fires after `scripts/release.sh` has already pushed the `v*` tag, leaving a dangling tag — a worse mess than a Go formula under a patch number, which is a versioning-policy nit rather than a broken install.
-**Rejected**: A `steps.version` regex guard failing the job; a tap-state probe (`depends_on "node"` present ⇒ require a `.0` version).
-*Introduced by*: 260923-jmh4-cutover-formula
+### Direct GitHub Release distribution replaces Homebrew tap pushes
+**Decision**: `release.yml` terminates at `Create GitHub Release` with the six `tu-go-*` / checksum assets, with no formula template, formula generation script, or `Update Homebrew tap` step.
+**Why**: `shll` installs and updates `tu` directly from GitHub Release tarballs verified against `checksums.txt`, and `sahil87/homebrew-tap` is frozen as a migration bridge; dropping tap pushes removes `HOMEBREW_TAP_TOKEN` management and CI failure surface across releases.
+**Rejected**: Gating the tap step with an `if:` condition or retaining `just go-formula` as unused local tooling — keeps dead template/script maintenance and risks bitrot.
+*Introduced by*: 261217-cgcn-drop-homebrew-tap-ci

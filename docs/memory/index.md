@@ -21,7 +21,7 @@ fkf_version: "0.1"
 | Domain | Description |
 |--------|-------------|
 | [_shared](_shared/index.md) | Cross-cutting records that map to no single domain: removal records for retired memory domains and files. |
-| [build](build/index.md) | Build and release tooling: the Go toolchain and CI lanes, the release pipeline that packages the Go binary and pushes the Homebrew formula, and the maintainer dogfood install. |
+| [build](build/index.md) | Build and release tooling: the Go toolchain and CI lanes, the release pipeline that packages and publishes the Go binary assets, and the maintainer dogfood install. |
 | [command](command/index.md) | Command layer: request grammar and flag parsing, guard normalization, the Run pipeline and Result, multi-mode gathering, and the cmd/tu entry point. |
 | [config](config/index.md) | Configuration: the five-layer cascade, setup commands, status output, and the metrics-dir auto-clone guard. |
 | [fact](fact/index.md) | Core data model: the fact.Record/fact.Totals types all usage and cost data flows through, and the twelve-tool registry. |
