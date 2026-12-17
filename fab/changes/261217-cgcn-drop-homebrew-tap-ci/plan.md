@@ -77,36 +77,36 @@
 
 ### Functional Completeness
 
-- [ ] A-001 R1: `.github/workflows/release.yml` retains `just go-build-all`, `just go-package`, `just release-notes`, and `gh release create` with all six assets (`tu-go-{darwin,linux}-{arm64,amd64}.tar.gz`, `tu-go-SHA256SUMS`, `checksums.txt`) as the final step
-- [ ] A-002 R3: `justfile` parses cleanly, `just --list` omits `go-formula`, and `just --show go-dist` invokes `just go-package` without `just go-formula`
-- [ ] A-003 R4: `scripts/release.sh` comments/echo and `fab/project/context.md` `Distribution` bullet no longer claim CI updates the Homebrew tap or distributes via a generated formula
+- [x] A-001 R1: `.github/workflows/release.yml` retains `just go-build-all`, `just go-package`, `just release-notes`, and `gh release create` with all six assets (`tu-go-{darwin,linux}-{arm64,amd64}.tar.gz`, `tu-go-SHA256SUMS`, `checksums.txt`) as the final step
+- [x] A-002 R3: `justfile` parses cleanly, `just --list` omits `go-formula`, and `just --show go-dist` invokes `just go-package` without `just go-formula`
+- [x] A-003 R4: `scripts/release.sh` comments/echo and `fab/project/context.md` `Distribution` bullet no longer claim CI updates the Homebrew tap or distributes via a generated formula
 
 ### Behavioral Correctness
 
-- [ ] A-004 R1: All existing CI gates (`just go-lint`, `just go-build`, `just go-test`, `just go-diff --placeholder`, `just go-live`) pass with no regressions and zero changes under `src/go/` or `harness/`
+- [x] A-004 R1: All existing CI gates (`just go-lint`, `just go-build`, `just go-test`, `just go-diff --placeholder`, `just go-live`) pass with no regressions and zero changes under `src/go/` or `harness/`
 
 ### Removal Verification
 
-- [ ] A-005 R1: `.github/workflows/release.yml` contains neither `Generate Go formula` nor `Update Homebrew tap`, nor any reference to `HOMEBREW_TAP_TOKEN`, `homebrew-tap`, `go-formula`, or `dist/tu.rb`
-- [ ] A-006 R2: `.github/formula-template.rb` and `scripts/go-formula.sh` are deleted and unreferenced by any script, `justfile`, or workflow under `.github/`
+- [x] A-005 R1: `.github/workflows/release.yml` contains neither `Generate Go formula` nor `Update Homebrew tap`, nor any reference to `HOMEBREW_TAP_TOKEN`, `homebrew-tap`, `go-formula`, or `dist/tu.rb`
+- [x] A-006 R2: `.github/formula-template.rb` and `scripts/go-formula.sh` are deleted and unreferenced by any script, `justfile`, or workflow under `.github/`
 
 ### Scenario Coverage
 
-- [ ] A-007 R3: `just --list`, `just --show go-dist`, and YAML parsing of `.github/workflows/release.yml` succeed cleanly
+- [x] A-007 R3: `just --list`, `just --show go-dist`, and YAML parsing of `.github/workflows/release.yml` succeed cleanly
 
 ### Edge Cases & Error Handling
 
-- [ ] A-008 R4: `scripts/release.sh` remains syntactically valid (`bash -n scripts/release.sh`) and preserves its dirty-tree, detached-HEAD, and tag-only behavior unchanged
+- [x] A-008 R4: `scripts/release.sh` remains syntactically valid (`bash -n scripts/release.sh`) and preserves its dirty-tree, detached-HEAD, and tag-only behavior unchanged
 
 ### Code Quality
 
-- [ ] A-009 Pattern consistency: Edits to `.github/workflows/release.yml`, `justfile`, `scripts/release.sh`, and `fab/project/context.md` follow existing formatting, comment style, and conventions
-- [ ] A-010 No unnecessary duplication: No redundant steps, dead helpers, or leftover formula comments remain in modified files
-- [ ] A-011 Readability and minimal pathways (`fab/project/code-quality.md`): Release pipeline follows one clean path (build → package → release notes → GitHub Release) without dead branches
+- [x] A-009 Pattern consistency: Edits to `.github/workflows/release.yml`, `justfile`, `scripts/release.sh`, and `fab/project/context.md` follow existing formatting, comment style, and conventions
+- [x] A-010 No unnecessary duplication: No redundant steps, dead helpers, or leftover formula comments remain in modified files
+- [x] A-011 Readability and minimal pathways (`fab/project/code-quality.md`): Release pipeline follows one clean path (build → package → release notes → GitHub Release) without dead branches
 
 ### Security
 
-- [ ] A-012 R1: `.github/workflows/release.yml` no longer references `secrets.HOMEBREW_TAP_TOKEN` or constructs authenticated `x-access-token` clone URLs
+- [x] A-012 R1: `.github/workflows/release.yml` no longer references `secrets.HOMEBREW_TAP_TOKEN` or constructs authenticated `x-access-token` clone URLs
 
 ## Notes
 
