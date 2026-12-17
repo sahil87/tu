@@ -9,7 +9,7 @@ progress:
     apply: done
     review: done
     hydrate: done
-    ship: active
+    ship: done
     review-pr: pending
 plan:
     generated: true
@@ -33,14 +33,15 @@ stage_metrics:
     apply: {started_at: "2026-12-17T06:09:48Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-17T06:11:24Z", first_started_at: "2026-12-17T06:09:48Z", active_s: 96}
     review: {started_at: "2026-12-17T06:11:24Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-17T06:15:55Z", first_started_at: "2026-12-17T06:11:24Z", active_s: 271}
     hydrate: {started_at: "2026-12-17T06:15:55Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-17T06:17:26Z", first_started_at: "2026-12-17T06:15:55Z", active_s: 91}
-    ship: {started_at: "2026-12-17T06:17:26Z", driver: fab-fff, iterations: 1, first_started_at: "2026-12-17T06:17:26Z"}
-prs: []
+    ship: {started_at: "2026-12-17T06:17:26Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-17T06:18:58Z", first_started_at: "2026-12-17T06:17:26Z", active_s: 92}
+prs:
+    - https://github.com/sahil87/tu/pull/122
 change_type_source: explicit
 base_branch: main
 true_impact:
-    added: 322
-    deleted: 123
-    net: 199
+    added: 350
+    deleted: 169
+    net: 181
     excluding:
         added: 9
         deleted: 122
@@ -49,9 +50,9 @@ true_impact:
         added: 0
         deleted: 0
         net: 0
-    computed_at: "2026-12-17T06:17:26Z"
-    computed_at_stage: hydrate
+    computed_at: "2026-12-17T06:18:58Z"
+    computed_at_stage: ship
 summary: Remove Homebrew tap push and formula helpers from release CI and justfile
 # base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
 # true_impact: lazily created on first stage-finish that computes it (no placeholder here).
-last_updated: 2026-12-17T06:17:26Z
+last_updated: 2026-12-17T06:18:58Z
