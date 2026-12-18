@@ -8,7 +8,7 @@ description: "Shared usage telemetry for the shipped tu CLI. Covers invocation e
 
 ## Overview
 
-The shipped `tu` binary uses the HexoKit toolkit's shared telemetry library (`github.com/sahil87/shll/src/telemetry`). `tu` makes no network request for telemetry: the library records a use in a local file and starts `shll telemetry flush` in the background, and that uploader sends the report defined by the [telemetry contract](https://github.com/sahil87/shll/blob/main/src/telemetry/contract-v1.md).
+The shipped `tu` binary uses the HexoKit toolkit's shared telemetry library (`github.com/sahil87/shll/src/telemetry`). `tu` makes no network request for telemetry: the library records a use in a local file and starts `shll telemetry flush` in the background, and that uploader sends the report defined by the [telemetry contract](https://github.com/shllai/shll-cli/blob/main/src/telemetry/contract-v1.md).
 
 ## Requirements
 
