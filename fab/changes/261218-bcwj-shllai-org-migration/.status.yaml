@@ -9,7 +9,7 @@ progress:
     apply: done
     review: done
     hydrate: done
-    ship: active
+    ship: done
     review-pr: pending
 plan:
     generated: true
@@ -33,14 +33,15 @@ stage_metrics:
     apply: {started_at: "2026-12-18T06:23:50Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:26:15Z", first_started_at: "2026-12-18T06:23:50Z", active_s: 145}
     review: {started_at: "2026-12-18T06:26:15Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:30:18Z", first_started_at: "2026-12-18T06:26:15Z", active_s: 243}
     hydrate: {started_at: "2026-12-18T06:30:18Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:31:01Z", first_started_at: "2026-12-18T06:30:18Z", active_s: 43}
-    ship: {started_at: "2026-12-18T06:31:01Z", driver: fab-fff, iterations: 1, first_started_at: "2026-12-18T06:31:01Z"}
-prs: []
+    ship: {started_at: "2026-12-18T06:31:01Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:32:36Z", first_started_at: "2026-12-18T06:31:01Z", active_s: 95}
+prs:
+    - https://github.com/shllai/tu/pull/124
 change_type_source: explicit
 base_branch: main
 true_impact:
-    added: 406
-    deleted: 37
-    net: 369
+    added: 414
+    deleted: 41
+    net: 373
     excluding:
         added: 24
         deleted: 18
@@ -49,9 +50,9 @@ true_impact:
         added: 9
         deleted: 2
         net: 7
-    computed_at: "2026-12-18T06:31:01Z"
-    computed_at_stage: hydrate
+    computed_at: "2026-12-18T06:32:37Z"
+    computed_at_stage: ship
 summary: Migrate maintenance scripts, tu update URLs, docs, embedded skill, fish completion, and golden fixtures to shllai org and shll.ai/install
 # base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
 # true_impact: lazily created on first stage-finish that computes it (no placeholder here).
-last_updated: 2026-12-18T06:31:01Z
+last_updated: 2026-12-18T06:32:37Z
