@@ -17,7 +17,7 @@ description: The `tu update` self-update flow — delegates up to `shll update t
 - `Shll` in `internal/toolkit/update.go` MUST be an interface — `LookPath() (string, error)` and `Update(ctx, shllPath string, stdin io.Reader, stdout, stderr io.Writer) error` — with `ShllExec` locating `shll` via `exec.LookPath("shll")` and running `exec.CommandContext(ctx, shllPath, "update", "tu")` with stdio passed through (efli).
 - `IsShllInstall(resolvedExe)` MUST normalize separators via `filepath.ToSlash` and return `true` when the resolved executable path contains `"/shll/libexec/"` or `"/shll/bin/"`; `ShllSiblingBinary(resolvedExe)` MUST derive `<prefix>/shll/bin/shll` from those markers (or `""` otherwise) (efli).
 - When `IsShllInstall(resolved)` or `IsBrewInstall(resolved)` holds and `shll` is found on `PATH` (or at the sibling `<shll-root>/bin/shll` path for a `shll`-managed install when `shll` is absent from `PATH`), `runUpdateWith` MUST delegate to `shll update tu`, passing stdio through and returning `shll`'s exit code via `ShllExitCode` (`0` on `nil`, the child's exit code on `*exec.ExitError` without duplicating stderr output, or `1` with an `*UpdateError` printed to stderr on start failure). `--skip-brew-update` is silently accepted as a no-op when delegating and is not forwarded to `shll` (efli).
-- When `IsShllInstall(resolved)` holds and neither `PATH` nor the sibling `<shll-root>/bin/shll` provides `shll`, `runUpdateWith` MUST print `ShllNotFoundMessage()` (`Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://hexokit.com/install | sh`) to stderr and exit 1 (efli).
+- When `IsShllInstall(resolved)` holds and neither `PATH` nor the sibling `<shll-root>/bin/shll` provides `shll`, `runUpdateWith` MUST print `ShllNotFoundMessage()` (`Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://shll.ai/install | sh`) to stderr and exit 1 (efli, bcwj).
 
 #### Scenario: shll-managed or Homebrew install with shll on PATH
 - **GIVEN** the resolved executable lives under `/shll/libexec/`, `/shll/bin/`, or `/Cellar/tu/` and `shll` is found on `PATH`
@@ -47,7 +47,7 @@ description: The `tu update` self-update flow — delegates up to `shll update t
 #### Scenario: dev build runs tu update
 - **GIVEN** the executable resolves outside `shll/` and `/Cellar/tu/` (a `go build` dev binary, the `go test` binary, a dogfood install)
 - **WHEN** `tu update` runs
-- **THEN** stdout is exactly `tu v0.11.5 was not installed via shll or Homebrew.` and `Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh` (display form; an unstamped dev build prints `tu dev was not installed via shll or Homebrew.`), stderr is empty, exit 0
+- **THEN** stdout is exactly `tu v0.11.5 was not installed via shll or Homebrew.` and `Update manually, or reinstall with: curl -fsSL https://shll.ai/install | sh` (display form; an unstamped dev build prints `tu dev was not installed via shll or Homebrew.`), stderr is empty, exit 0
 
 ### Requirement: CheckLatest, UpToDate, and the skip flag
 - `CheckLatest(ctx, brew, skipBrewUpdate)` in `internal/toolkit/update.go` MUST run `brew update --quiet` unless `skipBrewUpdate`, then `brew info --json=v2 tu`, then parse `formulae[0].versions.stable`. `--skip-brew-update` gates ONLY the tap-metadata refresh; the info check, the up-to-date short-circuit, and the upgrade are unaffected (e96v).

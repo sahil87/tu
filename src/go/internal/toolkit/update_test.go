@@ -271,7 +271,7 @@ func TestShllExitCode(t *testing.T) {
 func TestNotManagedInstallLines(t *testing.T) {
 	want := []string{
 		"tu v0.11.5 was not installed via shll or Homebrew.",
-		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh",
+		"Update manually, or reinstall with: curl -fsSL https://shll.ai/install | sh",
 	}
 	if got := NotManagedInstallLines("v0.11.5"); !slices.Equal(got, want) {
 		t.Errorf("NotManagedInstallLines = %v, want %v", got, want)
@@ -279,6 +279,13 @@ func TestNotManagedInstallLines(t *testing.T) {
 	// An unstamped dev build prints the bare form (A-018).
 	if got := NotManagedInstallLines("dev"); got[0] != "tu dev was not installed via shll or Homebrew." {
 		t.Errorf("NotManagedInstallLines(dev) = %v", got)
+	}
+}
+
+func TestShllNotFoundMessage(t *testing.T) {
+	want := "Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://shll.ai/install | sh"
+	if got := ShllNotFoundMessage(); got != want {
+		t.Errorf("ShllNotFoundMessage() = %q, want %q", got, want)
 	}
 }
 

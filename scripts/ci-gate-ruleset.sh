@@ -30,7 +30,7 @@ set -euo pipefail
 # clone). Prefer `gh` (authoritative for the GitHub repo), fall back to parsing
 # the origin URL, and finally to the canonical default. The trailing `|| true`
 # keeps `set -e` from aborting when neither source resolves.
-REPO_DEFAULT="sahil87/tu"
+REPO_DEFAULT="shllai/tu"
 REPO="$(gh repo view --json nameWithOwner -q '.nameWithOwner' 2>/dev/null || true)"
 if [ -z "$REPO" ]; then
   origin_url="$(git config --get remote.origin.url 2>/dev/null || true)"

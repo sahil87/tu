@@ -1,0 +1,58 @@
+id: bcwj
+name: 261218-bcwj-shllai-org-migration
+created: 2026-12-18T06:17:23Z
+created_by: sahil-noon
+change_type: chore
+issues: []
+progress:
+    intake: done
+    apply: done
+    review: done
+    hydrate: done
+    ship: done
+    review-pr: pending
+plan:
+    generated: true
+    task_count: 5
+    acceptance_count: 12
+    acceptance_completed: 12
+confidence:
+    certain: 7
+    confident: 0
+    tentative: 0
+    unresolved: 0
+    score: 5.0
+    fuzzy: true
+    dimensions:
+        signal: 88.6
+        reversibility: 92.9
+        competence: 95.0
+        disambiguation: 89.3
+stage_metrics:
+    intake: {started_at: "2026-12-18T06:17:23Z", driver: fab-new, iterations: 1, completed_at: "2026-12-18T06:23:50Z", first_started_at: "2026-12-18T06:17:23Z", active_s: 93}
+    apply: {started_at: "2026-12-18T06:23:50Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:26:15Z", first_started_at: "2026-12-18T06:23:50Z", active_s: 145}
+    review: {started_at: "2026-12-18T06:26:15Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:30:18Z", first_started_at: "2026-12-18T06:26:15Z", active_s: 243}
+    hydrate: {started_at: "2026-12-18T06:30:18Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:31:01Z", first_started_at: "2026-12-18T06:30:18Z", active_s: 43}
+    ship: {started_at: "2026-12-18T06:31:01Z", driver: fab-fff, iterations: 1, completed_at: "2026-12-18T06:32:36Z", first_started_at: "2026-12-18T06:31:01Z", active_s: 95}
+prs:
+    - https://github.com/shllai/tu/pull/124
+change_type_source: explicit
+base_branch: main
+true_impact:
+    added: 414
+    deleted: 41
+    net: 373
+    excluding:
+        added: 24
+        deleted: 18
+        net: 6
+    tests:
+        added: 9
+        deleted: 2
+        net: 7
+    computed_at: "2026-12-18T06:32:37Z"
+    computed_at_stage: ship
+summary: Migrate maintenance scripts, tu update URLs, docs, embedded skill, fish completion, and golden fixtures to shllai org and shll.ai/install
+# base_branch: written by /git-branch or /fab-new when the change's branch is created (no placeholder here).
+# true_impact: lazily created on first stage-finish that computes it (no placeholder here).
+last_updated: 2026-12-18T06:32:37Z

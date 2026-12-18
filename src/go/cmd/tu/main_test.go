@@ -335,7 +335,7 @@ func TestRunUpdateOffManaged(t *testing.T) {
 		t.Errorf("exit = %d, want 0", code)
 	}
 	want := "tu v1.2.3 was not installed via shll or Homebrew.\n" +
-		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh\n"
+		"Update manually, or reinstall with: curl -fsSL https://shll.ai/install | sh\n"
 	if got := stdout.String(); got != want {
 		t.Errorf("stdout = %q, want %q", got, want)
 	}

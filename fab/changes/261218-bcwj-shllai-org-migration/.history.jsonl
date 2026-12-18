@@ -1,0 +1,22 @@
+{"action":"enter","driver":"fab-new","event":"stage-transition","stage":"intake","ts":"2026-12-18T06:17:23Z"}
+{"args":"Execute step U1 (Update maintenance scripts, update.go (shll.ai/install), docs, embedded skill.md, fish completion \u0026 golden fixture) of the plan at /home/sahil/code/shllai/hexokit/fab/plans/sahil/26-12-18-shllai-org-migration.md","cmd":"fab-new","event":"command","ts":"2026-12-18T06:17:23Z"}
+{"delta":"+5.0","event":"confidence","score":5,"trigger":"calc-score","ts":"2026-12-18T06:18:34Z"}
+{"delta":"+0.0","event":"confidence","score":5,"trigger":"calc-score","ts":"2026-12-18T06:18:56Z"}
+{"action":"exit","duration_s":93,"event":"stage-transition","stage":"intake","state":"ready","ts":"2026-12-18T06:18:56Z"}
+{"cmd":"fab-fff","event":"command","ts":"2026-12-18T06:23:37Z"}
+{"action":"enter","driver":"fab-fff","event":"stage-transition","stage":"apply","ts":"2026-12-18T06:23:50Z"}
+{"action":"done","event":"task","task":"T001","ts":"2026-12-18T06:26:14Z"}
+{"action":"done","event":"task","task":"T002","ts":"2026-12-18T06:26:14Z"}
+{"action":"done","event":"task","task":"T003","ts":"2026-12-18T06:26:14Z"}
+{"action":"done","event":"task","task":"T004","ts":"2026-12-18T06:26:14Z"}
+{"action":"done","event":"task","task":"T005","ts":"2026-12-18T06:26:15Z"}
+{"action":"exit","driver":"fab-fff","duration_s":145,"event":"stage-transition","stage":"apply","state":"done","ts":"2026-12-18T06:26:15Z"}
+{"action":"enter","driver":"fab-fff","event":"stage-transition","stage":"review","ts":"2026-12-18T06:26:15Z"}
+{"action":"start","cli":"pi","effort":"high","event":"dispatch","kind":"fresh","model":"google-vertex/gemini-4-neon","run":"0761da81","rung":"pane","stage":"review","ts":"2026-12-18T06:27:41Z"}
+{"action":"end","cli":"pi","duration_s":141,"effort":"high","event":"dispatch","kind":"fresh","model":"google-vertex/gemini-4-neon","run":"0761da81","rung":"pane","stage":"review","state":"done","ts":"2026-12-18T06:30:02Z"}
+{"action":"exit","driver":"fab-fff","duration_s":243,"event":"stage-transition","stage":"review","state":"done","ts":"2026-12-18T06:30:18Z"}
+{"action":"enter","driver":"fab-fff","event":"stage-transition","stage":"hydrate","ts":"2026-12-18T06:30:18Z"}
+{"event":"review","result":"passed","ts":"2026-12-18T06:30:18Z"}
+{"action":"exit","driver":"fab-fff","duration_s":43,"event":"stage-transition","stage":"hydrate","state":"done","ts":"2026-12-18T06:31:01Z"}
+{"action":"enter","driver":"fab-fff","event":"stage-transition","stage":"ship","ts":"2026-12-18T06:31:01Z"}
+{"action":"exit","driver":"git-pr","duration_s":95,"event":"stage-transition","stage":"ship","state":"done","ts":"2026-12-18T06:32:36Z"}
