@@ -8,7 +8,7 @@ set -euo pipefail
 # Called by: just dogfood-install [tag]  (default: latest published release)
 # Requires: gh (authenticated), tar, shasum
 
-REPO="sahil87/tu"
+REPO="shllai/tu"
 ASSET_PREFIX="tu-go"
 LIB_DIR="$HOME/.local/lib/tu-go"
 BIN_LINK="$HOME/.local/bin/tu"

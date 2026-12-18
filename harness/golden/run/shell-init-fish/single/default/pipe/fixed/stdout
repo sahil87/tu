@@ -8,7 +8,7 @@ complete -c tu -n '__fish_use_subcommand' -a 'init-conf' -d 'scaffold ~/.config/
 complete -c tu -n '__fish_use_subcommand' -a 'init-metrics' -d 'clone metrics repo'
 complete -c tu -n '__fish_use_subcommand' -a 'sync' -d 'push/pull metrics'
 complete -c tu -n '__fish_use_subcommand' -a 'status' -d 'show config and sync state'
-complete -c tu -n '__fish_use_subcommand' -a 'update' -d 'update tu via Homebrew'
+complete -c tu -n '__fish_use_subcommand' -a 'update' -d 'update tu to latest version'
 complete -c tu -n '__fish_use_subcommand' -a 'shell-init' -d 'emit shell init script'
 complete -c tu -n '__fish_use_subcommand' -a 'skill' -d 'print agent usage bundle'
 

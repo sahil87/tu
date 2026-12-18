@@ -2,17 +2,25 @@
 
 A complete walkthrough for installing `tu`, wiring up shell completions, and (optionally) setting up multi-machine metrics sync. For day-to-day command recipes once you're set up, see [workflows](workflows.md).
 
-## Install with Homebrew
+## Install with `shll`
 
-`tu` is distributed through the `sahil87` Homebrew tap. Add the tap once, then install:
+Install `tu` (plus the `shll` toolkit CLI):
 
-```bash
-brew tap sahil87/tap
-brew install tu
+```sh
+curl -fsSL https://shll.ai/install | sh -s -- tu
 ```
 
-- `brew tap sahil87/tap` registers the tap so Homebrew knows where to find the formula.
-- `brew install tu` installs the `tu` binary onto your `PATH`.
+To install the entire `shll` toolkit instead:
+
+```sh
+curl -fsSL https://shll.ai/install | sh
+```
+
+If you already have `shll` installed, you can install `tu` directly:
+
+```sh
+shll install tu
+```
 
 Verify the install:
 
@@ -28,10 +36,9 @@ tu --help
 tu update
 ```
 
-`tu update` refreshes the tap (runs `brew update`) and upgrades `tu` to the latest released version. Two related options:
+`tu update` delegates to `shll update tu` to download and verify the latest GitHub Release. You can also run `shll update tu` directly (or `shll update` to update every installed toolkit tool).
 
-- `tu update --skip-brew-update` — skip the `brew update` tap refresh during the update (useful when you've just tapped or refreshed and want a faster upgrade).
-- `brew upgrade tu` — the standard Homebrew path also works if you'd rather manage `tu` like any other formula.
+> Note: Legacy standalone Homebrew installs fall back to `brew` when `shll` is not installed (`tu update --skip-brew-update` skips the `brew update` refresh on that fallback path).
 
 ## Shell completions
 
@@ -56,7 +63,7 @@ What each line does:
 
 Open a new shell (or `source` the relevant rc file) for completions to take effect.
 
-> Tip: Have other `sahil87` tools? [`shll shell-install`](https://github.com/sahil87/shll#shll-shell-install--wire-the-rc-file-recommended) wires up every `sahil87` tool's shell integration and autocompletions at once, so you don't have to add each tool's line by hand.
+> Tip: Have other `shll` tools? [`shll shell-install`](https://github.com/shllai/shll-cli#shll-shell-install--wire-the-rc-file-recommended) wires up every `shll` tool's shell integration and autocompletions at once, so you don't have to add each tool's line by hand.
 
 ## Multi-machine sync setup
 

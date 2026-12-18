@@ -183,7 +183,7 @@ func IsBrewInstall(resolvedExe string) bool {
 func NotManagedInstallLines(version string) []string {
 	return []string{
 		"tu " + DisplayVersion(version) + " was not installed via shll or Homebrew.",
-		"Update manually, or reinstall with: curl -fsSL https://hexokit.com/install | sh",
+		"Update manually, or reinstall with: curl -fsSL https://shll.ai/install | sh",
 	}
 }
 
@@ -216,7 +216,7 @@ const (
 	msgUpdateFailed  = "Error: could not check for updates (brew update failed). Check your network connection."
 	msgLatestUnknown = "Error: could not determine latest version."
 	msgUpgradeFailed = "Error: brew upgrade failed."
-	msgShllNotFound  = "Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://hexokit.com/install | sh"
+	msgShllNotFound  = "Error: shll not found on PATH. Add shll to PATH or reinstall with: curl -fsSL https://shll.ai/install | sh"
 )
 
 // CheckLatest runs the update-unless-skip then info+parse steps and returns

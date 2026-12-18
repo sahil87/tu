@@ -2,7 +2,7 @@
 
 > Part of [HexoKit](https://hexokit.com) — see all projects there.
 
-[![Latest release](https://img.shields.io/github/v/release/sahil87/tu)](https://github.com/sahil87/tu/releases) [![Downloads](https://img.shields.io/github/downloads/sahil87/tu/total)](https://github.com/sahil87/tu/releases) [![Stars](https://img.shields.io/github/stars/sahil87/tu?style=social)](https://github.com/sahil87/tu/stargazers)
+[![Latest release](https://img.shields.io/github/v/release/shllai/tu)](https://github.com/shllai/tu/releases) [![Downloads](https://img.shields.io/github/downloads/shllai/tu/total)](https://github.com/shllai/tu/releases) [![Stars](https://img.shields.io/github/stars/shllai/tu?style=social)](https://github.com/shllai/tu/stargazers)
 
 AI coding assistant cost tracking CLI.
 Track your token usage in style!
@@ -13,7 +13,7 @@ Track your token usage in style!
 curl -fsSL https://shll.ai/install | sh -s -- tu
 ```
 
-Installs tu (plus the shll meta-CLI) via Homebrew, handling tap trust automatically. To install the entire shll toolkit instead:
+Installs tu (plus the shll meta-CLI). To install the entire shll toolkit instead:
 
 ```sh
 curl -fsSL https://shll.ai/install | sh
@@ -36,14 +36,12 @@ echo 'eval "$(tu shell-init zsh)"' >> ~/.zshrc
 tu shell-init fish > ~/.config/fish/completions/tu.fish
 ```
 
-> 💡 Have other shll tools? [`shll shell-install`](https://github.com/sahil87/shll#shll-shell-install--wire-the-rc-file-recommended) handles all of their shell integrations and autocompletions at once.
+> 💡 Have other shll tools? [`shll shell-install`](https://github.com/shllai/shll-cli#shll-shell-install--wire-the-rc-file-recommended) handles all of their shell integrations and autocompletions at once.
 
 ## Update
 
 ```bash
 tu update
-# brew update
-# brew upgrade tu
 ```
 
 ## Usage
@@ -104,14 +102,14 @@ For end-to-end recipes — daily snapshots, history pivots, multi-machine sync, 
 
 ## Telemetry
 
-A released `tu` is counted at most once per UTC day. `tu` makes no network request for telemetry: it records the day's use in a local file (`~/.local/state/shll/telemetry/tu.json` by default: the UTC day, the version and how it was installed) and starts `shll telemetry flush` in the background, which sends the report. It starts that at most once per day, and again only after 15 minutes while the use is still unsent. On a machine without `shll` (or a running HexoKit daemon, which sends recorded uses too) the use is recorded and never sent, and a use that is not sent on its own UTC day is dropped. The report includes the tool's name and version, the machine's operating system and CPU type, how it was installed, and a random ID shared by the HexoKit tools on that machine. No usage or cost data, names, paths, commands or content are sent. The public numbers are at [telemetry.hexokit.com](https://telemetry.hexokit.com), and the payload is fixed by [the contract](https://github.com/sahil87/shll/blob/main/src/telemetry/contract-v1.md).
+A released `tu` is counted at most once per UTC day. `tu` makes no network request for telemetry: it records the day's use in a local file (`~/.local/state/shll/telemetry/tu.json` by default: the UTC day, the version and how it was installed) and starts `shll telemetry flush` in the background, which sends the report. It starts that at most once per day, and again only after 15 minutes while the use is still unsent. On a machine without `shll` (or a running HexoKit daemon, which sends recorded uses too) the use is recorded and never sent, and a use that is not sent on its own UTC day is dropped. The report includes the tool's name and version, the machine's operating system and CPU type, how it was installed, and a random ID shared by the HexoKit tools on that machine. No usage or cost data, names, paths, commands or content are sent. The public numbers are at [telemetry.hexokit.com](https://telemetry.hexokit.com), and the payload is fixed by [the contract](https://github.com/shllai/shll-cli/blob/main/src/telemetry/contract-v1.md).
 
 Turn it off with `shll telemetry disable` (for every toolkit tool on the machine) or by setting `DO_NOT_TRACK=1`. Nothing is recorded or sent from a development build, when `CI` is set, for housekeeping runs that are not use (`shell-init`, `help`, `help-dump`, `skill`, `update`, `--version`), or until 24 hours after a one-time notice, which the first toolkit tool to run in a terminal prints to stderr. `tu` does not wait for the upload, and its output and exit code are the same whether or not the use was recorded or sent.
 
 ## CI / branch protection
 
 `main` is gated by a required status check named **`ci-gate`**. The
-[`CI` workflow](https://github.com/sahil87/tu/blob/main/.github/workflows/ci.yml) runs the build and the test suites on
+[`CI` workflow](https://github.com/shllai/tu/blob/main/.github/workflows/ci.yml) runs the build and the test suites on
 every pull request targeting `main` (and on pushes to `main`) in two lanes:
 `go-build-and-test` (lint, build, cross-compile, unit tests over `src/go/`)
 and `tudiff` (the differential harness against the committed golden corpus).
@@ -127,7 +125,7 @@ just go-diff --placeholder && just go-live
 
 Applying or adjusting the ruleset is an admin action (needs a `gh` token with
 admin scope on the repo). The exact, idempotent command is captured in
-[`scripts/ci-gate-ruleset.sh`](https://github.com/sahil87/tu/blob/main/scripts/ci-gate-ruleset.sh):
+[`scripts/ci-gate-ruleset.sh`](https://github.com/shllai/tu/blob/main/scripts/ci-gate-ruleset.sh):
 
 ```bash
 scripts/ci-gate-ruleset.sh           # dry-run: preview the ruleset payload

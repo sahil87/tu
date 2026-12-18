@@ -49,7 +49,7 @@ pivot), `tu cc mh` (Claude Code monthly history), `tu wh` (weekly history),
   writes `metrics_repo` into `~/.config/tu/tu.conf` first.
 - `tu sync` — push/pull metrics manually (multi mode).
 - `tu status` — show config and sync state (reports single vs multi mode).
-- `tu update` — update `tu` via Homebrew.
+- `tu update` — update `tu` to the latest version (delegates to `shll update tu`).
 - `tu shell-init <bash|zsh|fish>` — emit a shell completion script for `eval`.
 - `tu help` (or `-h`/`--help`) — full help text.
 - `tu help-dump` — emit a machine-readable help contract (JSON) for tooling.
@@ -61,7 +61,8 @@ pivot), `tu cc mh` (Claude Code monthly history), `tu wh` (weekly history),
   install needed; a single `ccusage` binary serves all twelve sources.
 - **Shells out to `git`** in multi mode to sync per-machine metrics through a
   shared repo, so cost aggregates across machines.
-- **Shells out to `brew`** for `tu update` (Homebrew-installed builds only).
+- **Shells out to `shll`** for `tu update` (delegating to `shll update tu`, with
+  legacy Homebrew fallback when installed via `brew` without `shll`).
 - **Is shelled out to** by shll.ai's pull cron, which runs `tu help-dump`
   against the installed binary to render tu's command reference on shll.ai.
 - **`tu skill`** (this bundle) also renders at `/tu/skill` on shll.ai and is the
@@ -72,7 +73,7 @@ pivot), `tu cc mh` (Claude Code monthly history), `tu wh` (weekly history),
 - **stdout is data; stderr is diagnostics.** Parse stdout; treat stderr as
   warnings/errors. Success writes results to stdout with nothing on stderr.
 - **Exit codes:** `0` on success; `1` on operational failure (network, git,
-  Homebrew, missing/misconfigured metrics repo — retry or fix the
+  `shll`/update, missing/misconfigured metrics repo — retry or fix the
   environment); `2` on usage error (bad grammar, unknown tool/shell,
   incompatible flags, bad flag values — fix the command line).
 - **Graceful degradation:** when a data source is unavailable, `tu` warns on
