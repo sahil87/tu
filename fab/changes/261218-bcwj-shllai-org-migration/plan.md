@@ -81,27 +81,27 @@
 
 ### Functional Completeness
 
-- [ ] A-001 R1: `scripts/dogfood-install.sh` line 11 sets `REPO="shllai/tu"` and `scripts/ci-gate-ruleset.sh` line 33 sets `REPO_DEFAULT="shllai/tu"`, with zero `sahil87/tu` occurrences in either script
-- [ ] A-002 R2: `src/go/internal/toolkit/update.go` emits `https://shll.ai/install` in both `NotManagedInstallLines` and `msgShllNotFound`, with zero `hexokit.com/install` occurrences anywhere in `src/go/`
-- [ ] A-003 R3: `docs/site/skill.md`, `src/go/internal/toolkit/skill.md`, and `harness/golden/run/skill/single/default/pipe/fixed/stdout` are byte-identical, ≤ 150 lines with a single trailing newline, and describe `tu update` as delegating to `shll update tu` (with legacy Homebrew fallback)
-- [ ] A-004 R4: `src/go/internal/toolkit/completions/tu.fish` line 11 and `harness/golden/run/shell-init-fish/single/default/pipe/fixed/stdout` line 11 both read `complete -c tu -n '__fish_use_subcommand' -a 'update' -d 'update tu to latest version'`
-- [ ] A-005 R5: `README.md`, `docs/site/install.md`, and `fab/project/constitution.md` line 46 use `shllai/tu`, `shllai/shll-cli`, and `shll` / `https://shll.ai/install` install/update prose with no stale `sahil87/tu`, `sahil87/shll`, or `brew tap sahil87/tap` primary install instructions
+- [x] A-001 R1: `scripts/dogfood-install.sh` line 11 sets `REPO="shllai/tu"` and `scripts/ci-gate-ruleset.sh` line 33 sets `REPO_DEFAULT="shllai/tu"`, with zero `sahil87/tu` occurrences in either script
+- [x] A-002 R2: `src/go/internal/toolkit/update.go` emits `https://shll.ai/install` in both `NotManagedInstallLines` and `msgShllNotFound`, with zero `hexokit.com/install` occurrences anywhere in `src/go/`
+- [x] A-003 R3: `docs/site/skill.md`, `src/go/internal/toolkit/skill.md`, and `harness/golden/run/skill/single/default/pipe/fixed/stdout` are byte-identical, ≤ 150 lines with a single trailing newline, and describe `tu update` as delegating to `shll update tu` (with legacy Homebrew fallback)
+- [x] A-004 R4: `src/go/internal/toolkit/completions/tu.fish` line 11 and `harness/golden/run/shell-init-fish/single/default/pipe/fixed/stdout` line 11 both read `complete -c tu -n '__fish_use_subcommand' -a 'update' -d 'update tu to latest version'`
+- [x] A-005 R5: `README.md`, `docs/site/install.md`, and `fab/project/constitution.md` line 46 use `shllai/tu`, `shllai/shll-cli`, and `shll` / `https://shll.ai/install` install/update prose with no stale `sahil87/tu`, `sahil87/shll`, or `brew tap sahil87/tap` primary install instructions
 
 ### Behavioral Correctness
 
-- [ ] A-006 R2: Legacy Homebrew fallback (`IsBrewInstall` `/Cellar/tu/`, `Brew` seam, `--skip-brew-update`) and `"was not installed via shll or Homebrew."` first line remain intact and passing in `go test`
-- [ ] A-007 R5: `src/go/go.mod`, `src/go/go.sum`, Go import paths, `fab/project/context.md:5`, and `fab/project/constitution.md:15,22` remain untouched (Go module paths out of scope)
+- [x] A-006 R2: Legacy Homebrew fallback (`IsBrewInstall` `/Cellar/tu/`, `Brew` seam, `--skip-brew-update`) and `"was not installed via shll or Homebrew."` first line remain intact and passing in `go test`
+- [x] A-007 R5: `src/go/go.mod`, `src/go/go.sum`, Go import paths, `fab/project/context.md:5`, and `fab/project/constitution.md:15,22` remain untouched (Go module paths out of scope)
 
 ### Scenario Coverage
 
-- [ ] A-008 R2: `src/go/internal/toolkit/update_test.go` and `src/go/cmd/tu/main_test.go` explicitly assert `https://shll.ai/install` for both `NotManagedInstallLines` and `ShllNotFoundMessage()`
-- [ ] A-009 R3: `just go-build` (`_go-skill-guard`), `just go-test` (`TestSkillDriftGuard`, `TestSkillShape`, `shellinit_test.go`), `just go-diff --placeholder` (`skill` and `shell-init-fish` cases), and `just go-live` all exit 0
+- [x] A-008 R2: `src/go/internal/toolkit/update_test.go` and `src/go/cmd/tu/main_test.go` explicitly assert `https://shll.ai/install` for both `NotManagedInstallLines` and `ShllNotFoundMessage()`
+- [x] A-009 R3: `just go-build` (`_go-skill-guard`), `just go-test` (`TestSkillDriftGuard`, `TestSkillShape`, `shellinit_test.go`), `just go-diff --placeholder` (`skill` and `shell-init-fish` cases), and `just go-live` all exit 0
 
 ### Code Quality
 
-- [ ] A-010 Pattern consistency: All Go edits are `gofmt`-clean and `go vet`-clean (`just go-lint` passes) and match surrounding style and constants
-- [ ] A-011 No unnecessary duplication: Shared install URL in `update.go` uses consistent phrasing across `NotManagedInstallLines` and `msgShllNotFound` with no dead code or stray edits outside U1 scope
-- [ ] A-012 Readme-extraction conformance: `README.md` retains the exact `# tu` → `> Part of [HexoKit](https://hexokit.com) — see all projects there.` → badges head structure and valid absolute external links
+- [x] A-010 Pattern consistency: All Go edits are `gofmt`-clean and `go vet`-clean (`just go-lint` passes) and match surrounding style and constants
+- [x] A-011 No unnecessary duplication: Shared install URL in `update.go` uses consistent phrasing across `NotManagedInstallLines` and `msgShllNotFound` with no dead code or stray edits outside U1 scope
+- [x] A-012 Readme-extraction conformance: `README.md` retains the exact `# tu` → `> Part of [HexoKit](https://hexokit.com) — see all projects there.` → badges head structure and valid absolute external links
 
 ## Notes
 
